@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-26",
+  "updated": "2026-11-29",
   "note": "Reported outcomes for the 2026–27 class. Outcomes: signed, re-signed, extension, qo-accepted, option-exercised, option-declined, opted-out, opted-in, retired. Contract totals are guaranteed money in millions; option and opt-out entries leave years and total empty unless a new contract was signed.",
   "entries": [
     {
@@ -140,12 +140,12 @@
     },
     {
       "player": "Nick Martinez",
-      "outcome": "option-declined",
-      "team": null,
-      "years": null,
-      "total_musd": null,
-      "date": "2026-10-30",
-      "source": "https://www.mlbtraderumors.com/2026/10/nick-martinez-declines-mutual-option-with-rays.html"
+      "outcome": "signed",
+      "team": "CHW",
+      "years": 2,
+      "total_musd": 44.0,
+      "date": "2026-11-28",
+      "source": "https://www.mlbtraderumors.com/2026/11/white-sox-sign-nick-martinez.html"
     },
     {
       "player": "Cedric Mullins",
@@ -769,6 +769,51 @@
       "total_musd": 5.0,
       "date": "2026-11-25",
       "source": "https://www.mlbtraderumors.com/2026/11/nationals-to-sign-a-j-puk.html"
+    },
+    {
+      "player": "Jazz Chisholm Jr.",
+      "outcome": "signed",
+      "team": "TOR",
+      "years": 2,
+      "total_musd": 34.5,
+      "date": "2026-11-27",
+      "source": "https://www.mlbtraderumors.com/2026/11/blue-jays-nearing-deal-with-jazz-chisholm-jr.html"
+    },
+    {
+      "player": "Tyler Mahle",
+      "outcome": "re-signed",
+      "team": "ATL",
+      "years": 2,
+      "total_musd": 40.0,
+      "date": "2026-11-28",
+      "source": "https://www.mlbtraderumors.com/2026/11/braves-sign-tyler-mahle.html"
+    },
+    {
+      "player": "Mauricio Dubon",
+      "outcome": "re-signed",
+      "team": "ATL",
+      "years": 3,
+      "total_musd": 30.0,
+      "date": "2026-11-28",
+      "source": "https://www.mlbtraderumors.com/2026/11/braves-re-sign-mauricio-dubon.html"
+    },
+    {
+      "player": "Adrian Morejon",
+      "outcome": "signed",
+      "team": "TOR",
+      "years": 5,
+      "total_musd": 115.0,
+      "date": "2026-11-28",
+      "source": "https://www.mlbtraderumors.com/2026/11/blue-jays-to-sign-adrian-morejon.html"
+    },
+    {
+      "player": "Alex Vesia",
+      "outcome": "signed",
+      "team": "NYM",
+      "years": 3,
+      "total_musd": 39.0,
+      "date": "2026-11-28",
+      "source": "https://www.mlbtraderumors.com/2026/11/mets-to-sign-alex-vesia.html"
     }
   ],
   "qualifying_offers": {
