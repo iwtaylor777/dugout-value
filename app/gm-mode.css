@@ -111,7 +111,7 @@
 .gm-needs button span { font-size: 13px; }
 .gm-tools { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 0; font-size: 13px; line-height: 1.5; color: var(--gm-muted); }
 .gm-tools > span:first-child { margin-right: auto; }
-.gm-tools button, .gm-list-summary button, .gm-share button { min-height: 44px; padding: 8px 12px; border: 1px solid #a5b3a5; border-radius: 4px; background: #fffdf6; color: var(--gm-green); font-size: 14px; font-weight: 600; cursor: pointer; }
+.gm-tools button, .gm-list-summary button, .gm-share button, .gm-share a.gm-share-download { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; border: 1px solid #a5b3a5; border-radius: 4px; background: #fffdf6; color: var(--gm-green); font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; box-sizing: border-box; }
 .gm-feedback { margin: 12px 0; padding: 12px 14px; border-left: 3px solid #6d8977; background: #e8eee1; color: #294c3b; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 .gm-feedback.gm-bad, .gm-feedback[data-tone="error"] { border-color: #a64d37; background: #f5e8de; color: #7d3525; }
 .gm-feedback p { margin: 0; }

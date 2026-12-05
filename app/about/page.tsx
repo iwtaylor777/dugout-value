@@ -24,9 +24,10 @@ export default function About() {
         <section aria-labelledby="publishes">
           <h2 id="publishes">What’s on the site</h2>
           <ul>
-            <li><strong>Analysis.</strong> Studies using public pitch and projection data, including results that did not improve a forecast. <Link href="/analysis">Read the analysis →</Link></li>
-            <li><strong>Trade model guides.</strong> How the value estimates and their ranges are calculated and how to read them.</li>
-            <li><strong>Tools.</strong> A trade builder, player projections, value rankings, and a trade finder. <Link href="/tools">Open the tools →</Link></li>
+            <li><strong>Analysis.</strong> Pre-registered studies using public pitch and projection data, including null results that did not improve a forecast. <Link href="/analysis">Read the analysis →</Link></li>
+            <li><strong>Offseason &amp; roster tools.</strong> <Link href="/tools/gm">GM mode</Link>, the <Link href="/tools/free-agents">free-agent tracker</Link>, <Link href="/tools/depth-chart">depth charts</Link>, and <Link href="/teams">30 MLB team outlooks</Link>.</li>
+            <li><strong>Trade &amp; analytics tools.</strong> The <Link href="/tools/trade">trade builder</Link>, <Link href="/tools/finder">trade finder</Link>, <Link href="/tools/rankings">value rankings</Link>, <Link href="/tools/projections">player projections</Link>, <Link href="/tools/park-fit">ballpark fit</Link>, and <Link href="/tools/dv-war">DV WAR leaderboard</Link>. <Link href="/tools">See all tools →</Link></li>
+            <li><strong>Model guides.</strong> How the projections, value estimates, and sensitivity ranges are calculated and how to read them. <Link href="/methods">Read the methods →</Link></li>
           </ul>
           <p>The tools use FanGraphs projections and RosterResource contract data. Research articles name their own sources and tests. <Link href="/methods#data">The data page</Link> lists sources and snapshot dates for the tools.</p>
         </section>

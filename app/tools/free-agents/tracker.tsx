@@ -176,13 +176,23 @@ export function FreeAgentTracker() {
                     </div>
                   )) : "—"}</td>
                   <td className="num fa-market-estimate">
-                    {consensus ? <>
-                      <strong>{marketMoney(consensus.total)}</strong>
-                      <small className="dv-war-sub">
-                        {consensus.minYears === consensus.maxYears ? yrs(consensus.minYears) : `${consensus.minYears}–${consensus.maxYears} yrs`}
-                        {" · "}{consensus.singleSource ?? `${consensus.sourceCount} sources`}
-                      </small>
-                    </> : "—"}
+                    {consensus ? (() => {
+                      const modelGap = p.total != null ? p.total - consensus.total : null;
+                      const gapPct = modelGap != null && consensus.total > 0 ? Math.abs(modelGap) / consensus.total : 0;
+                      const tone = modelGap == null || gapPct < 0.05 ? "neutral" : modelGap > 0 ? "higher" : "lower";
+                      return <>
+                        <strong>{marketMoney(consensus.total)}</strong>
+                        <small className="dv-war-sub">
+                          {consensus.minYears === consensus.maxYears ? yrs(consensus.minYears) : `${consensus.minYears}–${consensus.maxYears} yrs`}
+                          {" · "}{consensus.singleSource ?? `${consensus.sourceCount} sources`}
+                        </small>
+                        {modelGap != null && Math.abs(modelGap) >= 1 && (
+                          <span className={`fa-market-delta fa-market-delta-${tone}`}>
+                            Model {signedNum(modelGap)}M
+                          </span>
+                        )}
+                      </>;
+                    })() : "—"}
                     {market && <details className="fa-player-note">
                       <summary>Sources</summary>
                       {market.forecasts.map(f => <p key={f.label}><a href={f.url}>{f.label}</a> · {yrs(f.years)}, {marketMoney(f.total)} ({money(f.aav)} a year).</p>)}

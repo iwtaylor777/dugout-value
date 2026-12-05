@@ -349,6 +349,23 @@ export function GmMode() {
       ...moves.trades.map((tr) => `Traded ${tr.give.map((p) => V[p]?.n).join(", ") || "no players"} to ${ctx.sim.teams[tr.partner].name} for ${tr.get.map((p) => V[p]?.n).join(", ") || "no players"}${tr.cash ? `; ${tr.cash > 0 ? "sent" : "received"} ${money(Math.abs(tr.cash))} cash` : ""}.`)];
     return `${lines.join("\n")}\n${shareUrl()}`;
   };
+  const shareCardHref = results ? `/tools/gm/card?${new URLSearchParams({
+    team: ctx.sim.teams[moves.team].name,
+    record: `${Math.round(results.you.p50)}–${162 - Math.round(results.you.p50)} projected`,
+    headline: resultImpact(results.you.mean - results.base.mean, results.you.playoffs - results.base.playoffs).headline,
+    grade: results.grade.letter,
+    playoffs: `${pct(results.you.playoffs)} (${signedPts(results.you.playoffs - results.base.playoffs)})`,
+    title: pct(results.you.title),
+    wins: `${signedWins(results.you.mean - results.base.mean)} W`,
+    base: `vs. ${results.base.mean.toFixed(1)} standing pat`,
+    payroll: money(results.payroll),
+    budget: results.payroll > budget ? `${money(results.payroll - budget)} over budget` : `${money(budget - results.payroll)} under budget`,
+    value: signedMoney(results.value.total),
+    moves: `${moves.signings.length} signings · ${moves.trades.length} trades`,
+    upgrade: positionChanges[0] && positionChanges[0].change > 0.05
+      ? `Biggest upgrade: ${positionChanges[0].pos} (${positionChanges[0].before.toFixed(1)} → ${positionChanges[0].after.toFixed(1)} WAR)`
+      : `${moves.signings.length} signings and ${moves.trades.length} trades completed`,
+  }).toString()}` : "";
 
   const teamName = ctx.sim.teams[moves.team].name;
   const room = budget - payroll;
@@ -636,7 +653,8 @@ export function GmMode() {
             <button type="button" onClick={() => showTab("moves")}>Review or adjust moves</button>
             <button type="button" onClick={() => copy(shareUrl(), "link")}>Copy link to this offseason</button>
             <button type="button" onClick={() => copy(summaryText(), "summary")}>Copy summary</button>
-            {copied && <span role="status">{copied === "failed" ? "Copy failed" : `Copied ${copied}`}</span>}
+            {shareCardHref && <a className="gm-share-download" href={shareCardHref} download={`dugout-value-gm-${moves.team.toLowerCase()}.png`}>Download share card (PNG)</a>}
+            {copied && <span role="status">{copied === "failed" ? "Action failed" : copied === "share card" ? "Saved PNG share card" : `Copied ${copied}`}</span>}
           </div>
           <p className="gm-note">Keep your current deals and completed market rounds. Adjust or undo a move, then simulate again with the same seed for a consistent comparison.</p>
           <section className="gm-debrief" aria-label="Offseason debrief">

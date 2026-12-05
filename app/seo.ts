@@ -24,12 +24,14 @@ type PageMetadataInput = {
   noindex?: boolean;
   /** Use the title as written, without the " | Dugout Value" suffix. For the home page. */
   absoluteTitle?: boolean;
+  /** Set true on routes that provide a co-located opengraph-image.tsx so Next.js injects the dynamic card. */
+  useDynamicOg?: boolean;
 };
 
 /** Complete per-route metadata so that no route inherits another route's og:url or Twitter text. */
-export function pageMetadata({ title, description, path, image = DEFAULT_IMAGE, type = "website", publishedTime, authors, noindex, absoluteTitle }: PageMetadataInput): Metadata {
+export function pageMetadata({ title, description, path, image = DEFAULT_IMAGE, type = "website", publishedTime, authors, noindex, absoluteTitle, useDynamicOg }: PageMetadataInput): Metadata {
   const socialTitle = absoluteTitle ? title : `${title} | ${SITE_NAME}`;
-  const images = [{ url: image, width: IMAGE_WIDTH, height: IMAGE_HEIGHT, alt: IMAGE_ALT }];
+  const images = useDynamicOg ? undefined : [{ url: image, width: IMAGE_WIDTH, height: IMAGE_HEIGHT, alt: IMAGE_ALT }];
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
@@ -37,9 +39,9 @@ export function pageMetadata({ title, description, path, image = DEFAULT_IMAGE, 
     alternates: { canonical: path, types: { "application/rss+xml": [{ url: "/feed.xml", title: "Dugout Value analysis" }] } },
     ...(noindex ? { robots: { index: false, follow: false } } : {}),
     openGraph: type === "article"
-      ? { title: socialTitle, description, url: path, siteName: SITE_NAME, type: "article", images, ...(publishedTime ? { publishedTime } : {}), ...(authors?.length ? { authors } : {}) }
-      : { title: socialTitle, description, url: path, siteName: SITE_NAME, type: "website", images },
-    twitter: { card: "summary_large_image", title: socialTitle, description, images: [image] },
+      ? { title: socialTitle, description, url: path, siteName: SITE_NAME, type: "article", ...(images ? { images } : {}), ...(publishedTime ? { publishedTime } : {}), ...(authors?.length ? { authors } : {}) }
+      : { title: socialTitle, description, url: path, siteName: SITE_NAME, type: "website", ...(images ? { images } : {}) },
+    twitter: { card: "summary_large_image", title: socialTitle, description, ...(useDynamicOg ? {} : { images: [image] }) },
   };
 }
 

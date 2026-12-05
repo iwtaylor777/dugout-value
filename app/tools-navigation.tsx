@@ -5,6 +5,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { toolCards } from "./editorial-content";
 
+const TOOL_GROUPS = [
+  { label: "Offseason", hrefs: ["/tools/gm", "/tools/free-agents", "/tools/depth-chart"] },
+  { label: "Trades & value", hrefs: ["/tools/trade", "/tools/finder", "/tools/rankings"] },
+  { label: "Analytics", hrefs: ["/tools/projections", "/tools/park-fit", "/tools/dv-war"] },
+] as const;
+
+const toolsByHref = new Map(toolCards.map((tool) => [tool.href, tool]));
+
 export function ToolsNavigation({ active }: { active: boolean }) {
   const [mode, setMode] = useState<"closed" | "hover" | "pinned">("closed");
   const root = useRef<HTMLDivElement>(null);
@@ -46,7 +54,16 @@ export function ToolsNavigation({ active }: { active: boolean }) {
       Tools <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </button>
     <div className="tools-navigation-panel" id={id} hidden={!open}>
-      {toolCards.map((tool) => <Link key={tool.href} href={tool.href} aria-current={pathname === tool.href ? "page" : undefined} onClick={() => setMode("closed")}>{tool.title}</Link>)}
+      {TOOL_GROUPS.map((group) => (
+        <div className="tools-navigation-group" key={group.label}>
+          <p className="tools-navigation-label">{group.label}</p>
+          {group.hrefs.map((href) => {
+            const tool = toolsByHref.get(href);
+            if (!tool) return null;
+            return <Link key={tool.href} href={tool.href} aria-current={pathname === tool.href ? "page" : undefined} onClick={() => setMode("closed")}>{tool.title}</Link>;
+          })}
+        </div>
+      ))}
       <Link className="tools-navigation-all" href="/tools" onClick={() => setMode("closed")}>All tools</Link>
     </div>
   </div>;

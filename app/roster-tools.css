@@ -65,3 +65,7 @@
   .fa-board .fa-table thead th { padding: 0; }
 }
 .fa-park-link { display: inline-block; margin: 3px 0; color: var(--navy); font-size: .77rem; text-decoration: underline; text-underline-offset: 2px; }
+.fa-market-delta { display: inline-block; margin-top: 5px; padding: 2px 6px; border-radius: 3px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fa-market-delta-higher { background: #e5eddf; color: #2f5745; }
+.fa-market-delta-lower { background: #f6e7e2; color: #8b3d2b; }
+.fa-market-delta-neutral { background: #eee8d9; color: #55605f; }

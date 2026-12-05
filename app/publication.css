@@ -410,3 +410,24 @@ figure.article-figure figcaption strong { color: #172d3d; }
 .park-fit-article-interval i { position: absolute; top: 7px; border-top: 2px solid #526575; }
 .park-fit-article-interval b { position: absolute; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); transform: translateX(-50%); }
 .park-fit-article-value { display: grid; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Homepage subhead, 6-tool grid, grouped nav dropdown, and article tool CTA */
+.home-subhead { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: #4f5b60; max-width: 66ch; }
+.home-tools .home-tool-grid { grid-template-columns: repeat(3, 1fr); }
+.home-tools .home-tool-grid .tool-card { border-left: 0; border-top: 0; }
+.home-tools .home-tool-grid .tool-card:not(:nth-child(3n+1)) { border-left: 1px solid #cfc8b9; }
+.home-tools .home-tool-grid .tool-card:nth-child(n+4) { border-top: 1px solid #cfc8b9; }
+@media (max-width: 900px) {
+  .home-tools .home-tool-grid { grid-template-columns: repeat(2, 1fr); }
+  .home-tools .home-tool-grid .tool-card:not(:nth-child(3n+1)) { border-left: 0; }
+  .home-tools .home-tool-grid .tool-card:nth-child(even) { border-left: 1px solid #cfc8b9; }
+  .home-tools .home-tool-grid .tool-card:nth-child(n+3) { border-top: 1px solid #cfc8b9; }
+}
+.tools-navigation-group + .tools-navigation-group { border-top: 1px solid #e3dccb; margin-top: 6px; padding-top: 6px; }
+.tools-navigation-label { margin: 4px 10px 2px; font: 700 10px/1.4 var(--font-geist-sans); letter-spacing: .06em; text-transform: uppercase; color: #6b767a; }
+.publication-header nav .tools-navigation-panel a { padding: 8px 10px; min-height: 36px; font-size: 13px; }
+.snapshot-notice-compact p { font-size: 12px; line-height: 1.5; }
+.article-tool-cta { margin: 28px 0 14px; padding: 20px 24px; background: #efe9db; border: 1px solid #cfc8b9; border-left: 4px solid #17384b; border-radius: 4px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; }
+.article-tool-cta .eyebrow { margin: 0; color: #8b4233; }
+.article-tool-cta .solid-link { margin-top: 0; gap: 14px; padding: 11px 18px; font-size: 13px; color: #fffdf6; }
+
