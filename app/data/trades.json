@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29",
+  "updated": "2026-12-07",
   "note": "Reported trades, waiver claims and designations for assignment since the 2026 season ended, applied on top of the depth-chart rosters. Pieces outside the model are listed in the note. A null destination removes a designated player from the active roster while his transaction is pending.",
   "trades": [
     {
@@ -208,6 +208,108 @@
       "moves": [{ "player": "Hayden Harris", "from": "COL", "to": null }],
       "note": "Designated to open a 40-man spot for the David Peterson signing.",
       "source": "https://www.mlbtraderumors.com/2026/11/rockies-designate-hayden-harris-for-assignment.html"
+    },
+    {
+      "date": "2026-11-29",
+      "kind": "dfa",
+      "teams": ["TOR"],
+      "moves": [{ "player": "Shawn Ross", "from": "TOR", "to": null }],
+      "note": "Outrighted after clearing waivers on Nov. 30.",
+      "source": "https://www.mlbtraderumors.com/2026/11/blue-jays-designate-shawn-ross-for-assignment.html"
+    },
+    {
+      "date": "2026-11-30",
+      "kind": "trade",
+      "teams": ["SEA", "NYY"],
+      "moves": [{ "player": "José Caballero", "from": "NYY", "to": "SEA" }, { "player": "Michael Rucker", "from": "SEA", "to": "NYY" }],
+      "note": "Yankees also receive minor-league pitcher Nate Taylor.",
+      "source": "https://www.mlbtraderumors.com/2026/11/mariners-to-reacquire-jose-caballero-from-yankees.html"
+    },
+    {
+      "date": "2026-11-30",
+      "kind": "dfa",
+      "teams": ["MIN"],
+      "moves": [{ "player": "Garrett Acton", "from": "MIN", "to": null }],
+      "note": "Released outright to pursue an opportunity in Japan; NPB's Yakult Swallows are expected to sign him.",
+      "source": "https://www.mlbtraderumors.com/2026/11/twins-to-release-garrett-acton-to-pursue-overseas-opportunity.html"
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "trade",
+      "teams": ["TOR", "SFG"],
+      "moves": [{ "player": "Carson Seymour", "from": "SFG", "to": "TOR" }, { "player": "Brendan Cellucci", "from": "TOR", "to": "SFG" }],
+      "source": "https://www.mlbtraderumors.com/2026/12/giants-trade-carson-seymour-blue-jays.html"
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "trade",
+      "teams": ["SDP", "BOS"],
+      "moves": [{ "player": "Jarren Duran", "from": "BOS", "to": "SDP" }],
+      "note": "Red Sox receive RHP Ryan Lynch, RHP Kannon Kemp and OF Alex Conover.",
+      "source": "https://www.mlbtraderumors.com/2026/12/padres-to-acquire-jarren-duran.html"
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "dfa",
+      "teams": ["SDP"],
+      "moves": [{ "player": "Gage Workman", "from": "SDP", "to": null }],
+      "note": "Designated to open a 40-man spot for Jarren Duran.",
+      "source": "https://www.mlbtraderumors.com/2026/12/padres-to-acquire-jarren-duran.html"
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "trade",
+      "teams": ["KCR", "PIT"],
+      "moves": [{ "player": "Jack Brannigan", "from": "PIT", "to": "KCR" }, { "player": "Nolan Hoffman", "from": "KCR", "to": "PIT" }],
+      "source": "https://www.wpxi.com/news/local/pirates-trade-jack-brannigan-royals-bullpen-depth/E6OCCJ3I6ZFYPB7FO5SB6DBB7U/"
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "dfa",
+      "teams": ["KCR"],
+      "moves": [{ "player": "Spencer Bivens", "from": "KCR", "to": null }, { "player": "Steven Zobac", "from": "KCR", "to": null }],
+      "note": "Designated to open 40-man spots for the Myles Straw and Craig Kimbrel signings.",
+      "source": "https://www.mlbtraderumors.com/2026/12/royals-dfa-spencer-bivens-steven-zobac.html"
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "dfa",
+      "teams": ["MIA"],
+      "moves": [{ "player": "Cameron Weston", "from": "MIA", "to": null }],
+      "note": "Designated to open a 40-man spot for the Randal Grichuk signing; Miami had claimed him from the Mets in November.",
+      "source": "https://www.yardbarker.com/mlb/articles/marlins_designate_cameron_weston_for_assignment/s1_13237_44649303"
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "dfa",
+      "teams": ["MIA"],
+      "moves": [{ "player": "Brandan Bidois", "from": "MIA", "to": null }],
+      "note": "Designated to open a 40-man spot for the Ildemaro Vargas signing.",
+      "source": "https://www.yardbarker.com/mlb/articles/marlins_designate_brandan_bidois_for_assignment/s1_13237_44649504"
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "dfa",
+      "teams": ["CHC"],
+      "moves": [{ "player": "Justin Dean", "from": "CHC", "to": null }],
+      "note": "Designated to open a 40-man spot for the Ryan Yarbrough and Hiromi Itoh signings.",
+      "source": "https://www.yardbarker.com/mlb/articles/cubs_designate_justin_dean_for_assignment/s1_13237_44650036"
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "dfa",
+      "teams": ["CIN"],
+      "moves": [{ "player": "Paxton Schultz", "from": "CIN", "to": null }, { "player": "Chase Solesky", "from": "CIN", "to": null }],
+      "note": "Designated to open 40-man spots for the Frankie Montas, Jimmy Herget, Cole Sulser and Enyel De Los Santos signings.",
+      "source": "https://www.yardbarker.com/mlb/articles/reds_designate_paxton_schultz_chase_solesky_for_assignment/s1_13237_44650342"
+    },
+    {
+      "date": "2026-12-01",
+      "kind": "dfa",
+      "teams": ["NYY"],
+      "moves": [{ "player": "Bradley Hanner", "from": "NYY", "to": null }],
+      "note": "Designated to open a 40-man spot for the Paul Blackburn signing.",
+      "source": "https://www.mlb.com/news/paul-blackburn-yankees-free-agent-contract"
     }
   ]
 }

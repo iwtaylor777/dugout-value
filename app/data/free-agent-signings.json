@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29",
+  "updated": "2026-12-07",
   "note": "Reported outcomes for the 2026–27 class. Outcomes: signed, re-signed, extension, qo-accepted, option-exercised, option-declined, opted-out, opted-in, retired. Contract totals are guaranteed money in millions; option and opt-out entries leave years and total empty unless a new contract was signed.",
   "entries": [
     {
@@ -95,12 +95,12 @@
     },
     {
       "player": "Michael King",
-      "outcome": "opted-out",
-      "team": null,
-      "years": null,
-      "total_musd": null,
-      "date": "2026-10-29",
-      "source": "https://www.mlbtraderumors.com/2026/10/michael-king-declines-player-option.html"
+      "outcome": "re-signed",
+      "team": "SDP",
+      "years": 4,
+      "total_musd": 108.0,
+      "date": "2026-11-29",
+      "source": "https://www.mlb.com/news/padres-multiple-free-agency-contracts"
     },
     {
       "player": "Mitch Garver",
@@ -158,12 +158,12 @@
     },
     {
       "player": "Matthew Boyd",
-      "outcome": "option-declined",
-      "team": null,
-      "years": null,
-      "total_musd": null,
-      "date": "2026-10-30",
-      "source": "https://www.mlbtraderumors.com/2026/10/matthew-boyd-carson-kelly-become-free-agents.html"
+      "outcome": "signed",
+      "team": "TBR",
+      "years": 1,
+      "total_musd": 13.0,
+      "date": "2026-11-30",
+      "source": "https://www.mlbtraderumors.com/2026/12/rays-to-sign-matthew-boyd.html"
     },
     {
       "player": "Carson Kelly",
@@ -266,21 +266,21 @@
     },
     {
       "player": "Michael Soroka",
-      "outcome": "option-declined",
-      "team": null,
-      "years": null,
-      "total_musd": null,
-      "date": "2026-10-30",
-      "source": "https://www.mlbtraderumors.com/2026/10/michael-soroka-declines-mutual-option-with-d-backs.html"
+      "outcome": "signed",
+      "team": "MIL",
+      "years": 1,
+      "total_musd": 16.5,
+      "date": "2026-12-01",
+      "source": "https://www.mlb.com/news/michael-soroka-brewers-contract"
     },
     {
       "player": "Drew Rasmussen",
-      "outcome": "option-exercised",
+      "outcome": "extension",
       "team": "TBR",
-      "years": 1,
-      "total_musd": 20.0,
-      "date": "2026-10-31",
-      "source": "https://www.mlbtraderumors.com/2026/10/rays-exercise-club-option-on-drew-rasmussen.html"
+      "years": 3,
+      "total_musd": 60.0,
+      "date": "2026-11-30",
+      "source": "https://www.mlb.com/news/drew-rasmussen-rays-extension"
     },
     {
       "player": "Garrett Whitlock",
@@ -338,12 +338,12 @@
     },
     {
       "player": "Nick Pivetta",
-      "outcome": "option-declined",
-      "team": null,
-      "years": null,
-      "total_musd": null,
-      "date": "2026-10-31",
-      "source": "https://www.mlbtraderumors.com/2026/10/padres-decline-club-option-on-nick-pivetta.html"
+      "outcome": "signed",
+      "team": "WSN",
+      "years": 1,
+      "total_musd": 10.0,
+      "date": "2026-12-01",
+      "source": "https://www.mlbtraderumors.com/2026/12/nationals-to-sign-nick-pivetta.html"
     },
     {
       "player": "Luis Robert Jr.",
@@ -392,12 +392,12 @@
     },
     {
       "player": "Griffin Canning",
-      "outcome": "option-declined",
-      "team": null,
-      "years": null,
-      "total_musd": null,
-      "date": "2026-11-01",
-      "source": "https://www.mlbtraderumors.com/2026/11/miguel-andujar-lucas-giolito-griffin-canning-enter-free-agency-after-declined-mutual-options.html"
+      "outcome": "signed",
+      "team": "STL",
+      "years": 1,
+      "total_musd": 3.3,
+      "date": "2026-11-28",
+      "source": "https://www.mlb.com/news/griffin-canning-cardinals-contract"
     },
     {
       "player": "Ryne Stanek",
@@ -410,12 +410,12 @@
     },
     {
       "player": "Clay Holmes",
-      "outcome": "opted-out",
-      "team": null,
-      "years": null,
-      "total_musd": null,
-      "date": "2026-11-02",
-      "source": "https://www.mlbtraderumors.com/2026/11/clay-holmes-declines-player-option.html"
+      "outcome": "signed",
+      "team": "LAD",
+      "years": 2,
+      "total_musd": 34.0,
+      "date": "2026-11-30",
+      "source": "https://www.mlb.com/news/clay-holmes-dodgers-contract"
     },
     {
       "player": "Ryan Mountcastle",
@@ -473,12 +473,12 @@
     },
     {
       "player": "Kenley Jansen",
-      "outcome": "option-declined",
-      "team": null,
-      "years": null,
-      "total_musd": null,
-      "date": "2026-11-03",
-      "source": "https://www.mlb.com/news/kenley-jansen-drew-anderson-jacob-waguespack-tigers-moves"
+      "outcome": "signed",
+      "team": "SFG",
+      "years": 1,
+      "total_musd": 9.0,
+      "date": "2026-11-29",
+      "source": "https://www.mlb.com/news/kenley-jansen-giants-contract"
     },
     {
       "player": "Antonio Senzatela",
@@ -500,12 +500,12 @@
     },
     {
       "player": "Myles Straw",
-      "outcome": "option-declined",
-      "team": null,
-      "years": null,
-      "total_musd": null,
-      "date": "2026-11-02",
-      "source": "https://www.mlbtraderumors.com/2026/11/blue-jays-decline-option-on-myles-straw.html"
+      "outcome": "signed",
+      "team": "KCR",
+      "years": 1,
+      "total_musd": 4.5,
+      "date": "2026-11-30",
+      "source": "https://www.mlbtraderumors.com/2026/11/royals-to-sign-myles-straw.html"
     },
     {
       "player": "Colin Rea",
@@ -814,6 +814,168 @@
       "total_musd": 39.0,
       "date": "2026-11-28",
       "source": "https://www.mlbtraderumors.com/2026/11/mets-to-sign-alex-vesia.html"
+    },
+    {
+      "player": "Seiya Suzuki",
+      "outcome": "signed",
+      "team": "SDP",
+      "years": 5,
+      "total_musd": 110.0,
+      "date": "2026-11-29",
+      "source": "https://www.mlb.com/news/padres-multiple-free-agency-contracts"
+    },
+    {
+      "player": "Bryan Abreu",
+      "outcome": "signed",
+      "team": "SDP",
+      "years": 3,
+      "total_musd": 37.5,
+      "date": "2026-11-29",
+      "source": "https://www.mlb.com/news/padres-multiple-free-agency-contracts"
+    },
+    {
+      "player": "Shane Bieber",
+      "outcome": "signed",
+      "team": "SDP",
+      "years": 1,
+      "total_musd": 6.0,
+      "date": "2026-11-29",
+      "source": "https://www.mlb.com/news/padres-multiple-free-agency-contracts"
+    },
+    {
+      "player": "Ty France",
+      "outcome": "re-signed",
+      "team": "SDP",
+      "years": 6,
+      "total_musd": 45.0,
+      "date": "2026-11-29",
+      "source": "https://www.mlb.com/news/padres-multiple-free-agency-contracts"
+    },
+    {
+      "player": "Luis Arraez",
+      "outcome": "signed",
+      "team": "NYY",
+      "years": 3,
+      "total_musd": 45.0,
+      "date": "2026-11-29",
+      "source": "https://www.mlb.com/news/luis-arraez-yankees-contract"
+    },
+    {
+      "player": "Frankie Montas",
+      "outcome": "signed",
+      "team": "CIN",
+      "years": 1,
+      "total_musd": 5.0,
+      "date": "2026-11-28",
+      "source": "https://www.mlb.com/news/frankie-montas-reds-contract"
+    },
+    {
+      "player": "Enyel De Los Santos",
+      "outcome": "signed",
+      "team": "CIN",
+      "years": 1,
+      "total_musd": 2.6,
+      "date": "2026-11-29",
+      "source": "https://www.mlb.com/news/enyel-de-los-santos-reds-contract"
+    },
+    {
+      "player": "Ryan Yarbrough",
+      "outcome": "signed",
+      "team": "CHC",
+      "years": 1,
+      "total_musd": 2.5,
+      "date": "2026-11-27",
+      "source": "https://www.mlb.com/news/ryan-yarbrough-cubs-contract"
+    },
+    {
+      "player": "Daulton Varsho",
+      "outcome": "signed",
+      "team": "PHI",
+      "years": 1,
+      "total_musd": 12.0,
+      "date": "2026-11-30",
+      "source": "https://www.mlb.com/news/daulton-varsho-phillies-contract"
+    },
+    {
+      "player": "Gleyber Torres",
+      "outcome": "signed",
+      "team": "PHI",
+      "years": 1,
+      "total_musd": 12.0,
+      "date": "2026-11-30",
+      "source": "https://www.mlb.com/news/daulton-varsho-phillies-contract"
+    },
+    {
+      "player": "Paul Blackburn",
+      "outcome": "re-signed",
+      "team": "NYY",
+      "years": 2,
+      "total_musd": 12.0,
+      "date": "2026-11-30",
+      "source": "https://www.mlb.com/news/paul-blackburn-yankees-free-agent-contract"
+    },
+    {
+      "player": "Shota Imanaga",
+      "outcome": "signed",
+      "team": "TEX",
+      "years": 3,
+      "total_musd": 51.0,
+      "date": "2026-11-30",
+      "source": "https://www.mlbtraderumors.com/2026/11/rangers-to-sign-shota-imanaga.html"
+    },
+    {
+      "player": "Ildemaro Vargas",
+      "outcome": "signed",
+      "team": "MIA",
+      "years": 1,
+      "total_musd": 3.0,
+      "date": "2026-11-30",
+      "source": "https://www.mlbtraderumors.com/2026/12/marlins-sign-ildemaro-vargas.html"
+    },
+    {
+      "player": "Steven Okert",
+      "outcome": "signed",
+      "team": "MIN",
+      "years": 1,
+      "total_musd": 7.0,
+      "date": "2026-11-30",
+      "source": "https://www.mlbtraderumors.com/2026/12/twins-taj-bradley-extension.html"
+    },
+    {
+      "player": "Edmundo Sosa",
+      "outcome": "signed",
+      "team": "MIN",
+      "years": 2,
+      "total_musd": 17.5,
+      "date": "2026-11-30",
+      "source": "https://www.mlbtraderumors.com/2026/11/twins-to-sign-edmundo-sosa.html"
+    },
+    {
+      "player": "Pete Fairbanks",
+      "outcome": "signed",
+      "team": "STL",
+      "years": 1,
+      "total_musd": 4.0,
+      "date": "2026-12-01",
+      "source": "https://www.mlbtraderumors.com/2026/12/cardinals-to-sign-pete-fairbanks.html"
+    },
+    {
+      "player": "Randal Grichuk",
+      "outcome": "signed",
+      "team": "MIA",
+      "years": 1,
+      "total_musd": 5.0,
+      "date": "2026-12-01",
+      "source": "https://www.mlbtraderumors.com/2026/12/marlins-sign-randal-grichuk.html"
+    },
+    {
+      "player": "Aaron Civale",
+      "outcome": "signed",
+      "team": "BOS",
+      "years": 1,
+      "total_musd": 4.0,
+      "date": "2026-12-01",
+      "source": "https://www.mlbtraderumors.com/2026/12/red-sox-to-sign-aaron-civale.html"
     }
   ],
   "qualifying_offers": {
