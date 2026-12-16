@@ -3,8 +3,12 @@ import { pageMetadata, webPageJsonLd } from "../seo";
 import { JsonLd } from "../json-ld";
 import Link from "next/link";
 import database from "../data/player-database.json";
+import { toolCards } from "../editorial-content";
 import { Publication, SnapshotNotice } from "../site-shell";
 import "./methods.css";
+
+const TOOL_COUNT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const toolCountLabel = TOOL_COUNT_WORDS[toolCards.length] ?? String(toolCards.length);
 
 export const metadata: Metadata = pageMetadata({ title: "Methods & data", description: "How Dugout Value’s numbers are made: data sources and dates, the surplus-value model, what has been tested, and what is missing.", path: "/methods" });
 
@@ -48,7 +52,7 @@ export default function Methods() {
       </nav>
       <div className="article-body">
         <h2 id="trade-model">Trade value model</h2>
-        <p className="methods-intro">Everything in the four tools comes from this model. The sections below cover where the data comes from, what the model assumes, where it disagrees with FanGraphs, and what has and hasn’t been tested.</p>
+        <p className="methods-intro">Everything in the {toolCountLabel} tools comes from this model. The sections below cover where the data comes from, what the model assumes, where it disagrees with FanGraphs, and what has and hasn’t been tested.</p>
 
         <section id="data" className="methods-group"><h3>Data & dates</h3>
           <p>The built-in player database was refreshed on <strong>{longDate(database.meta.refreshed)}</strong>. It contains {database.meta.mlbCount.toLocaleString("en-US")} major league player records and {database.meta.prospectCount.toLocaleString("en-US")} prospect records. This is a dated snapshot; it does not update automatically.</p>
