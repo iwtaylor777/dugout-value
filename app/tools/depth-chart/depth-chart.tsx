@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import data from "../../data/depth-chart.json";
 import tracker from "../../data/free-agent-tracker.json";
 import signingsData from "../../data/free-agent-signings.json";
@@ -7,6 +8,8 @@ import payrollData from "../../data/team-payroll.json";
 import tradesData from "../../data/trades.json";
 import { allocate, bestAdditions, teamsFor, rosterChanges, payrollAdjustment, payrollChange, rateAt, POSITIONS, PITCHING, isInferredPosition } from "../../../lib/depth-chart.mjs";
 import type { DepthEdit as Edit, RosterChange, TradeRecord } from "../../../lib/depth-chart.mjs";
+import { getPlayerHref } from "../../players/profile-links";
+import { normalizeTeamParam, parseToolQuery } from "../../../lib/tool-links.mjs";
 
 type Entry = { i: string; pid: string; n: string; t: string | null; e: string[]; k: "b" | "p"; r: number; x: number; s: string; fa?: number; cb?: number; co?: number; ex?: number; d?: number; mp?: string; fs?: Record<string, number>; rd?: number };
 
@@ -61,8 +64,17 @@ export function DepthChart() {
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       try {
-        const t = new URLSearchParams(window.location.search).get("team")?.toUpperCase();
-        if (!teamChosen.current && t && teams.some((x) => x.abbr === t)) setTeam(t);
+        const parsed = parseToolQuery(window.location.search);
+        const validTeams = new Set(teams.map((x) => x.abbr));
+        const t = normalizeTeamParam(parsed.team, validTeams);
+        const activeTeam = !teamChosen.current && t ? t : "NYY";
+        if (!teamChosen.current && t) setTeam(t);
+        const addId = parsed.add;
+        if (addId) {
+          const matching = players.filter((p) => p.pid === addId || p.i === addId);
+          const toAdd = matching.filter((p) => teamOf.get(p.i) !== activeTeam).map((p) => p.i);
+          if (toAdd.length > 0) setAdded((prev) => Array.from(new Set([...prev, ...toAdd])));
+        }
       } catch { /* ignore */ }
     });
     return () => cancelAnimationFrame(frame);
@@ -194,7 +206,7 @@ export function DepthChart() {
                         const locked = edits[row.p.i]?.pt != null;
                         return (
                           <tr key={row.p.i} className={changes.has(row.p.i) && teamOf.get(row.p.i) === team ? "dc-new-row" : undefined}>
-                            <th scope="row">{label(row.p)}{(() => { const c = changes.get(row.p.i); return c && teamOf.get(row.p.i) === team ? <span className="dc-tag dc-new" title={`${howText(c, true)}${c.date ? `, ${shortDate(c.date)}` : ""}`}>new · {newTag(c)}</span> : null; })()}{added.includes(row.p.i) && <span className="dc-tag">added</span>}{row.p.s !== "dv" && <span className="dc-tag" title={row.p.s === "npb" ? "NPB translation" : "No DV projection; ZiPS rate at part-time playing time"}>{row.p.s === "npb" ? "NPB" : "ZiPS"}</span>}{(() => {
+                            <th scope="row"><Link className="player-name-link" href={getPlayerHref(row.p.pid)}>{label(row.p)}</Link>{(() => { const c = changes.get(row.p.i); return c && teamOf.get(row.p.i) === team ? <span className="dc-tag dc-new" title={`${howText(c, true)}${c.date ? `, ${shortDate(c.date)}` : ""}`}>new · {newTag(c)}</span> : null; })()}{added.includes(row.p.i) && <span className="dc-tag">added</span>}{row.p.s !== "dv" && <span className="dc-tag" title={row.p.s === "npb" ? "NPB translation" : "No DV projection; ZiPS rate at part-time playing time"}>{row.p.s === "npb" ? "NPB" : "ZiPS"}</span>}{(() => {
                               const adj = (rateAt(row.p, pos) - row.p.r) * row.pt / 600;
                               if (Math.abs(adj) < 0.1) return null;
                               const f = row.p.fs?.[pos];

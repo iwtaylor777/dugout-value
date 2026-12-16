@@ -14,6 +14,8 @@ import {
 } from "../lib/value-model.mjs";
 import { PlayerValueDialog } from "./player-value-dialog";
 import { ToolConnectionStatus } from "./tool-connection-status";
+import { getPlayerHref } from "./players/profile-links";
+import { normalizeTeamParam, parseToolQuery } from "../lib/tool-links.mjs";
 import { PROJECTION_POSITIONS, matchesProjectionRole, matchesProjectionSearch, laterProjectionWar } from "../lib/projection-filters.mjs";
 import { compareTableValues } from "../lib/table-sort.mjs";
 import { buildTradeShareUrl, decodeTradeState, isLegacySettingsLink, resolveSharedPlayerId, restoreSharedSettings, sharedModelWarning, sharedSnapshotWarning, TRADE_SHARE_MODEL_VERSION } from "../lib/trade-share.mjs";
@@ -1162,6 +1164,84 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
 
   useEffect(() => {
     const payload = new URLSearchParams(window.location.search).get("trade");
+    if (!payload) {
+      const { team, player, add } = parseToolQuery(window.location.search);
+      const validTeams = new Set(database.teams.map((entry) => entry.abbr));
+      const teamParam = normalizeTeamParam(team, validTeams);
+      const rawPlayerId = add ?? player;
+      const resolvedPlayerId = rawPlayerId
+        ? (resolveSharedPlayerId(rawPlayerId, initialPlayers) ??
+          (Object.hasOwn(initialPlayers, rawPlayerId) ? rawPlayerId : null))
+        : null;
+      const targetPlayer = resolvedPlayerId ? initialPlayers[resolvedPlayerId] : null;
+      if (!teamParam && !targetPlayer) return undefined;
+
+      const deepLinkTimer = window.setTimeout(() => {
+        if (initialTab === "trade") {
+          if (targetPlayer) {
+            const targetLeftTeam = validTeams.has(targetPlayer.team)
+              ? targetPlayer.team
+              : (teamParam ?? "SEA");
+            const targetRightTeam =
+              teamParam && teamParam !== targetLeftTeam
+                ? teamParam
+                : targetLeftTeam === "PIT"
+                  ? "SEA"
+                  : "PIT";
+            setLeftTeam(targetLeftTeam);
+            setRightTeam(targetRightTeam);
+            setLeftIds(targetPlayer.team === targetLeftTeam ? [targetPlayer.id] : []);
+            setRightIds([]);
+            setLeftCash(0);
+            setRightCash(0);
+            setLeftSearch("");
+            setRightSearch("");
+            setOpenPicker(null);
+            setPickerIndex(0);
+            setSelectedId(targetPlayer.id);
+            setAdvancedOpen(true);
+          } else if (teamParam) {
+            const targetRightTeam = teamParam === "PIT" ? "SEA" : "PIT";
+            setLeftTeam(teamParam);
+            setRightTeam(targetRightTeam);
+            if (teamParam !== "SEA") {
+              setLeftIds([]);
+              setRightIds([]);
+              setSelectedId("");
+            }
+            setLeftCash(0);
+            setRightCash(0);
+            setLeftSearch("");
+            setRightSearch("");
+            setOpenPicker(null);
+            setPickerIndex(0);
+          }
+        } else if (initialTab === "discover") {
+          if (teamParam) {
+            setDiscoveryTeam(teamParam);
+            setSelectedDiscoveryTargetId("");
+          }
+        } else if (initialTab === "projections") {
+          if (targetPlayer) {
+            setProjectionSearch(targetPlayer.name);
+            setProjectionTeam("ALL");
+            setProjectionRole("all");
+            setProjectionOpen(targetPlayer.id);
+          } else if (teamParam) {
+            setProjectionTeam(teamParam);
+          }
+        } else if (initialTab === "rankings") {
+          if (targetPlayer) {
+            setRankingSearch(targetPlayer.name);
+            setRankingTeam("ALL");
+            setRankingType("all");
+          } else if (teamParam) {
+            setRankingTeam(teamParam);
+          }
+        }
+      }, 0);
+      return () => window.clearTimeout(deepLinkTimer);
+    }
     const shared = decodeTradeState(payload ?? "");
     const unreadableLink = () => {
       if (!payload) return undefined;
@@ -1269,7 +1349,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
       );
     }, 0);
     return () => window.clearTimeout(restoreTimer);
-  }, []);
+  }, [initialTab]);
 
   const teamName = (abbr: string) =>
     database.teams.find((team) => team.abbr === abbr)?.name ?? abbr;
@@ -4340,7 +4420,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   ({ player, seasons, total, change, dv, editedYears, laterWar }) => (
                     <article className="three-year-row" key={player.id}>
                       <div className="projection-player">
-                        <strong>{player.name}</strong>
+                        <strong><Link className="player-name-link" href={getPlayerHref(player.id)}>{player.name}</Link></strong>
                         {editedYears.length > 0 && <b className="adjusted-chip">Edited</b>}
                         <small>
                           {teamName(player.team)} · {displayPosition(player)} ·
@@ -4611,7 +4691,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 return (
                   <tr key={player.id}>
                     <th scope="row" className="ranking-player ranking-name-column">
-                      <strong>{player.name}</strong>
+                      <strong><Link className="player-name-link" href={getPlayerHref(player.id)}>{player.name}</Link></strong>
                       {rankingDisplay === "compact" && isAdjusted(player) && <b className="adjusted-chip">Edited</b>}
                       {rankingDisplay === "detailed" && <>
                       <small>

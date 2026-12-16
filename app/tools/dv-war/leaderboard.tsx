@@ -1,6 +1,9 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import data from "../../data/dv-war-hitters.json";
+import { getPlayerHref } from "../../players/profile-links";
+import { normalizeTeamParam, parseToolQuery } from "../../../lib/tool-links.mjs";
 
 type Row = { id: number; name: string; team: string; pos: string; pa: number; fwar: number; dvwar: number; bip: number };
 type Sort = "dvwar" | "diff" | "gain" | "fwar";
@@ -15,6 +18,31 @@ export function DvWarLeaderboard() {
   const [year, setYear] = useState(years[0]);
   const [sort, setSort] = useState<Sort>("dvwar");
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        const { player, team } = parseToolQuery(window.location.search);
+        if (player) {
+          const mlbam = player.startsWith("mlb-") ? player.slice(4) : player;
+          for (const y of years) {
+            const match = seasons[y].find((r) => String(r.id) === mlbam);
+            if (match) {
+              setYear(y);
+              setQuery(match.name);
+              return;
+            }
+          }
+          return;
+        }
+        if (team) {
+          const validTeams = new Set(seasons[years[0]].map((r) => r.team));
+          const normalizedTeam = normalizeTeamParam(team, validTeams);
+          if (normalizedTeam) setQuery(normalizedTeam);
+        }
+      } catch { /* ignore */ }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = seasons[year].filter((r) => !q || `${r.name} ${r.team} ${r.pos}`.toLowerCase().includes(q));
@@ -64,7 +92,7 @@ export function DvWarLeaderboard() {
             {rows.map((r, i) => (
               <tr key={r.id}>
                 <td className="num">{i + 1}</td>
-                <th scope="row">{r.name}<small className="dv-war-sub">{r.team} · {r.pos}</small></th>
+                <th scope="row"><Link className="player-name-link" href={getPlayerHref(`mlb-${r.id}`)}>{r.name}</Link><small className="dv-war-sub">{r.team} · {r.pos}</small></th>
                 <td className="num">{r.pa}</td>
                 <td className="num"><strong>{r.dvwar.toFixed(1)}</strong></td>
                 <td className="num">{r.fwar.toFixed(1)}</td>
