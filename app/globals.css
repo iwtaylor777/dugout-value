@@ -12,8 +12,14 @@
   --gold: #bf934d;
   --green: #3f6958;
   --line: #cdbf9f;
-  --muted: #6f756e;
+  --muted: #55605f;
   --white: #fffdf7;
+  --cta-bg: #17384b;
+  --cta-fg: #fffdf6;
+  --cta-hover-bg: #9d3f2f;
+  --badge-new-bg: #8a5600;
+  --badge-new-fg: #ffffff;
+  --control-muted: #55605f;
 }
 * {
   box-sizing: border-box;
@@ -363,9 +369,13 @@ a:focus-visible {
   top: 3px;
   border: 0;
   background: transparent;
-  color: #988c74;
+  color: var(--control-muted);
   font-size: 18px;
   line-height: 1;
+}
+.remove-button:hover,
+.remove-button:focus-visible {
+  color: var(--ink);
 }
 .add-row {
   display: grid;
@@ -1547,8 +1557,14 @@ body {
   --gold: #d5a24f;
   --green: #557761;
   --line: #ddcfb8;
-  --muted: #6d746f;
+  --muted: #55605f;
   --white: #fffdf8;
+  --cta-bg: #17384b;
+  --cta-fg: #fffdf6;
+  --cta-hover-bg: #9d3f2f;
+  --badge-new-bg: #8a5600;
+  --badge-new-fg: #ffffff;
+  --control-muted: #55605f;
 }
 body {
   background: linear-gradient(180deg, #f8f2e7 0, var(--paper) 420px);
