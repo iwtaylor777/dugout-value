@@ -7,6 +7,7 @@ import { Publication } from "../../site-shell";
 import { getProfile, modelContext, money, percent, profiles, sotoOptionValues } from "../profiles";
 import { getDirectoryPlayerBySlug, getPlayerDirectory } from "../directory";
 import { getTeamSlugByAbbr } from "../../teams/team-data";
+import { freeAgentsUrl, gmModeUrl, projectionsUrl, tradeBuilderUrl } from "../../../lib/tool-links.mjs";
 
 export function generateStaticParams() {
   const caseStudyParams = profiles.map((profile) => ({ id: profile.id }));
@@ -82,7 +83,7 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
               <h2>Salary offsets the projection</h2><p>The model counts {estimate.totalWar?.toFixed(1)} projected wins through {estimate.controlThrough}, alongside {money(estimate.totalSalary ?? 0)} in remaining modeled salary. Judge’s production still has substantial modeled market value, but the salary absorbs most of it in the surplus calculation.</p>
               <p>The result follows directly from the model’s use of projected wins minus salary. It is a surplus-value estimate, not a measure of Judge’s importance to the Yankees.</p>
             </>}
-            <p><Link href="/tools/trade">Open the trade builder</Link> to change the projection, contract, or model settings. <Link href="/analysis/what-trade-value-measures">Read what trade value measures</Link>.</p>
+            <p><Link href={tradeBuilderUrl({ team: entry.player.team, add: entry.player.id })}>Open the trade builder</Link> to change the projection, contract, or model settings. <Link href="/analysis/what-trade-value-measures">Read what trade value measures</Link>.</p>
             <p className="source-line">Player database: {modelContext.playerDataAsOf}. Model version {modelContext.modelVersion}. Public projections and contract sources are listed in <Link href="/methods#data">Methods &amp; data</Link>.</p>
           </div>
         </article>
@@ -169,14 +170,14 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
                 Adjust {player.name}’s projection, contract, or win price in the interactive trade builder.
               </p>
             </div>
-            <Link className="solid-link" href="/tools/trade">Open trade builder →</Link>
+            <Link className="solid-link" href={tradeBuilderUrl({ team: player.team, add: player.id })}>Open trade builder →</Link>
           </div>
 
           <p className="section-links">
             {teamSlug && <Link className="text-link" href={`/teams/${teamSlug}`}>View {player.team} 2027 team outlook →</Link>}
-            <Link className="text-link" href="/tools/projections">Compare in player projections →</Link>
-            {player.isFreeAgent && <Link className="text-link" href="/tools/free-agents">Open free-agent tracker →</Link>}
-            <Link className="text-link" href="/tools/gm">Try {player.name} in GM mode →</Link>
+            <Link className="text-link" href={projectionsUrl({ player: player.id })}>Compare in player projections →</Link>
+            {player.isFreeAgent && <Link className="text-link" href={freeAgentsUrl({ fa: player.id })}>Open free-agent tracker →</Link>}
+            <Link className="text-link" href={gmModeUrl({ team: player.team, ...(player.isFreeAgent ? { fa: player.id } : { player: player.id }) })}>Try {player.name} in GM mode →</Link>
           </p>
           <p className="source-line">
             Player database: {modelContext.playerDataAsOf}. Model version {modelContext.modelVersion}. Values are model estimates, not club valuations. <Link href="/methods#data">Methods &amp; data</Link>.

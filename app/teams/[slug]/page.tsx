@@ -5,7 +5,8 @@ import { Publication } from "../../site-shell";
 import { breadcrumbJsonLd, metaDescription, pageMetadata, webPageJsonLd } from "../../seo";
 import { JsonLd } from "../../json-ld";
 import { getAllTeams, getTeamBySlug, teamDataMeta } from "../team-data";
-import { getPlayerSlugById } from "../../players/directory";
+import { getPlayerHref } from "../../players/profile-links";
+import { depthChartUrl, finderUrl, freeAgentsUrl, gmModeUrl, tradeBuilderUrl } from "../../../lib/tool-links.mjs";
 
 const money = (v: number) => `${v < 0 ? "−" : ""}$${Math.abs(v) >= 100 ? Math.abs(v).toFixed(0) : Math.abs(v).toFixed(1)}M`;
 
@@ -78,7 +79,7 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
                 Run the {team.name}’s 2026–27 offseason or edit their 2027 depth chart.
               </p>
             </div>
-            <Link className="solid-link" href="/tools/gm">Play GM mode →</Link>
+            <Link className="solid-link" href={gmModeUrl({ team: team.abbr })}>Play GM mode →</Link>
           </div>
 
           <h2>Payroll &amp; roster snapshot</h2>
@@ -99,18 +100,15 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
                 </tr>
               </thead>
               <tbody>
-                {team.topWarPlayers.map((p) => {
-                  const playerSlug = getPlayerSlugById(p.id);
-                  return (
+                {team.topWarPlayers.map((p) => (
                     <tr key={p.id}>
                       <th scope="row">
-                        {playerSlug ? <Link href={`/players/${playerSlug}`}>{p.name}</Link> : p.name}
+                        <Link href={getPlayerHref(p.id)}>{p.name}</Link>
                       </th>
                       <td>{p.pos}</td>
                       <td className="num"><strong>{p.war2027.toFixed(1)}</strong></td>
                     </tr>
-                  );
-                })}
+                ))}
               </tbody>
             </table>
           </div>
@@ -130,19 +128,16 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
                 </tr>
               </thead>
               <tbody>
-                {team.topSurplusAssets.map((p) => {
-                  const playerSlug = getPlayerSlugById(p.id);
-                  return (
+                {team.topSurplusAssets.map((p) => (
                     <tr key={p.id}>
                       <th scope="row">
-                        {playerSlug ? <Link href={`/players/${playerSlug}`}>{p.name}</Link> : p.name}
+                        <Link href={getPlayerHref(p.id)}>{p.name}</Link>
                       </th>
                       <td>{p.pos}</td>
                       <td className="num">{p.controlThrough ?? "—"}</td>
                       <td className="num"><strong>{money(p.surplus)}</strong></td>
                     </tr>
-                  );
-                })}
+                ))}
               </tbody>
             </table>
           </div>
@@ -174,10 +169,10 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
           </div>
 
           <p className="section-links">
-            <Link className="text-link" href="/tools/depth-chart">Edit 2027 depth chart →</Link>
-            <Link className="text-link" href="/tools/trade">Build a trade →</Link>
-            <Link className="text-link" href="/tools/finder">Find trade upgrades →</Link>
-            <Link className="text-link" href="/tools/free-agents">2026–27 free-agent tracker →</Link>
+            <Link className="text-link" href={depthChartUrl({ team: team.abbr })}>Edit 2027 depth chart →</Link>
+            <Link className="text-link" href={tradeBuilderUrl({ team: team.abbr })}>Build a trade →</Link>
+            <Link className="text-link" href={finderUrl({ team: team.abbr })}>Find trade upgrades →</Link>
+            <Link className="text-link" href={freeAgentsUrl({ team: team.abbr })}>2026–27 free-agent tracker →</Link>
           </p>
           <p className="source-line">
             Projections and contract data refreshed {teamDataMeta.dbRefreshed}. Model values are estimates, not club valuations. <Link href="/methods">Methods &amp; data</Link>.

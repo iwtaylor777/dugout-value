@@ -430,4 +430,7 @@ figure.article-figure figcaption strong { color: #172d3d; }
 .article-tool-cta { margin: 28px 0 14px; padding: 20px 24px; background: #efe9db; border: 1px solid #cfc8b9; border-left: 4px solid #17384b; border-radius: 4px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; }
 .article-tool-cta .eyebrow { margin: 0; color: #8b4233; }
 .article-tool-cta .solid-link { margin-top: 0; gap: 14px; padding: 11px 18px; font-size: 13px; color: #fffdf6; }
+.player-name-link { color: inherit; text-decoration: underline; text-decoration-color: rgba(23, 56, 75, 0.35); text-underline-offset: 2px; }
+.player-name-link:hover, .player-name-link:focus-visible { color: #24525c; text-decoration-color: currentColor; }
+
 
