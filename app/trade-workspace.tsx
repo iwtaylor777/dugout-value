@@ -1873,7 +1873,12 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
             risk: 8,
             tradeProtection: "none",
             seasons: [
-              { year: BASE_YEAR, war: 2.5, salary: 1, salaryMode: "fixed" },
+              {
+                year: SEASON_COMPLETE ? BASE_YEAR + 1 : BASE_YEAR,
+                war: 2.5,
+                salary: 1,
+                salaryMode: "fixed",
+              },
             ],
           }
         : {
@@ -2361,11 +2366,22 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
     </label>
   );
 
-  const toolContext = () => <p className="tool-data-note">Data checked {prettyDate(database.meta.refreshed)} · {viewLabel(activeTab === "discover" ? DISCOVERY_VIEW : settings.valuationView)} · <Link href="/methods#data">Sources & dates</Link></p>;
+  const toolContext = () => (
+    <p className="tool-data-note">
+      Data checked {prettyDate(database.meta.refreshed)} ·{" "}
+      {viewLabel(activeTab === "discover" ? DISCOVERY_VIEW : settings.valuationView)}
+      {activeTab === "discover" && SEASON_COMPLETE
+        ? " · Team pool: All other teams"
+        : ""}{" "}
+      · <Link href="/methods#data">Sources & dates</Link>
+    </p>
+  );
 
   const renderDiscovery = () => (
     <section className="discovery-panel" aria-label="Trade discovery tool">
-      <div className="discovery-controls">
+      <div
+        className={`discovery-controls${SEASON_COMPLETE ? " is-offseason" : ""}`}
+      >
         {projectionSourceControl()}
         <label>
           <span>Your team</span>
@@ -2380,22 +2396,22 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
             ))}
           </select>
         </label>
-        <label>
-          <span>Team pool</span>
-          <select
-            value={SEASON_COMPLETE ? 100 : sellerThreshold}
-            disabled={SEASON_COMPLETE}
-            onChange={(event) => {
-              setSellerThreshold(Number(event.target.value));
-              setSelectedDiscoveryTargetId("");
-            }}
-          >
-            {SEASON_COMPLETE && <option value="100">All other teams</option>}
-            <option value="20">20% odds or lower</option>
-            <option value="35">35% odds or lower</option>
-            <option value="50">50% odds or lower</option>
-          </select>
-        </label>
+        {!SEASON_COMPLETE && (
+          <label>
+            <span>Team pool</span>
+            <select
+              value={sellerThreshold}
+              onChange={(event) => {
+                setSellerThreshold(Number(event.target.value));
+                setSelectedDiscoveryTargetId("");
+              }}
+            >
+              <option value="20">20% odds or lower</option>
+              <option value="35">35% odds or lower</option>
+              <option value="50">50% odds or lower</option>
+            </select>
+          </label>
+        )}
       </div>
       {toolContext()}
       <p className="tool-caveat">Model comparisons, not reports of player availability.</p>
@@ -3169,7 +3185,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                               label="Year"
                               value={season.year}
                               step={1}
-                              min={BASE_YEAR}
+                              min={SEASON_COMPLETE ? BASE_YEAR + 1 : BASE_YEAR}
                               onChange={(value) =>
                                 updateMlbSeasonAt(
                                   selected.id,
@@ -3802,65 +3818,74 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
             <span>Discount rate</span>
             <strong>{discountLabel(settings.timingPreference).long}</strong>
           </div>
-          <button
-            type="button"
-            className={`deadline-toggle ${settings.valuationView === "deadline" && settings.deadlineBoost > 0 ? "is-active" : ""}`}
-            aria-pressed={settings.valuationView === "deadline" && settings.deadlineBoost > 0}
-            disabled={SEASON_COMPLETE || settings.valuationView === "offseason"}
-            title={
-              settings.valuationView === "offseason"
-                ? DEADLINE_SCENARIO_REASON
-                : undefined
-            }
-            onClick={() =>
-              setSettings({
-                ...settings,
-                deadlineBoost: settings.deadlineBoost > 0 ? 0 : 15,
-              })
-            }
-          >
-            <span>July deadline scenario</span>
-            <strong>
-              {settings.valuationView === "offseason"
-                ? SEASON_COMPLETE ? "Off · 2026 season complete" : "Off · in-season view only"
-                : settings.deadlineBoost > 0
-                  ? "On · current wins + October"
-                  : "Off · baseline value"}
-            </strong>
-          </button>
+          {!SEASON_COMPLETE && (
+            <button
+              type="button"
+              className={`deadline-toggle ${settings.valuationView === "deadline" && settings.deadlineBoost > 0 ? "is-active" : ""}`}
+              aria-pressed={settings.valuationView === "deadline" && settings.deadlineBoost > 0}
+              disabled={settings.valuationView === "offseason"}
+              title={
+                settings.valuationView === "offseason"
+                  ? DEADLINE_SCENARIO_REASON
+                  : undefined
+              }
+              onClick={() =>
+                setSettings({
+                  ...settings,
+                  deadlineBoost: settings.deadlineBoost > 0 ? 0 : 15,
+                })
+              }
+            >
+              <span>July deadline scenario</span>
+              <strong>
+                {settings.valuationView === "offseason"
+                  ? "Off · in-season view only"
+                  : settings.deadlineBoost > 0
+                    ? "On · current wins + October"
+                    : "Off · baseline value"}
+              </strong>
+            </button>
+          )}
         </section>
           <section className="assumption-panel">
             <div className="timing-presets view-presets">
               <span>Valuation view</span>
-              <div>
-                <button
-                  type="button"
-                  className={
-                    settings.valuationView === "offseason" ? "is-active" : ""
-                  }
-                  aria-pressed={settings.valuationView === "offseason"}
-                  onClick={() =>
-                    setSettings({ ...settings, valuationView: "offseason" })
-                  }
-                >
-                  {viewLabel("offseason")}
-                  <small>Values {BASE_YEAR + 1} onward; pending free agents leave the board</small>
-                </button>
-                <button
-                  type="button"
-                  className={
-                    settings.valuationView === "deadline" ? "is-active" : ""
-                  }
-                  aria-pressed={settings.valuationView === "deadline"}
-                  disabled={SEASON_COMPLETE}
-                  onClick={() =>
-                    setSettings({ ...settings, valuationView: "deadline" })
-                  }
-                >
-                  {viewLabel("deadline")}
-                  <small>{SEASON_COMPLETE ? "No remaining production or salary in 2026" : `Includes the rest of ${BASE_YEAR}`}</small>
-                </button>
-              </div>
+              {SEASON_COMPLETE ? (
+                <p className="view-summary-note">
+                  <strong>{viewLabel("offseason")}</strong> · Values{" "}
+                  {BASE_YEAR + 1} onward; pending free agents leave the board (
+                  {BASE_YEAR} regular season complete).
+                </p>
+              ) : (
+                <div>
+                  <button
+                    type="button"
+                    className={
+                      settings.valuationView === "offseason" ? "is-active" : ""
+                    }
+                    aria-pressed={settings.valuationView === "offseason"}
+                    onClick={() =>
+                      setSettings({ ...settings, valuationView: "offseason" })
+                    }
+                  >
+                    {viewLabel("offseason")}
+                    <small>Values {BASE_YEAR + 1} onward; pending free agents leave the board</small>
+                  </button>
+                  <button
+                    type="button"
+                    className={
+                      settings.valuationView === "deadline" ? "is-active" : ""
+                    }
+                    aria-pressed={settings.valuationView === "deadline"}
+                    onClick={() =>
+                      setSettings({ ...settings, valuationView: "deadline" })
+                    }
+                  >
+                    {viewLabel("deadline")}
+                    <small>{`Includes the rest of ${BASE_YEAR}`}</small>
+                  </button>
+                </div>
+              )}
             </div>
             <div className="timing-presets view-presets">
               <span>Projection source</span>
@@ -3911,48 +3936,50 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 ))}
               </div>
             </div>
-            <div className="timing-presets deadline-presets">
-              <span>July deadline scenario</span>
-              <div>
-                <button
-                  type="button"
-                  disabled={SEASON_COMPLETE || settings.valuationView === "offseason"}
-                  className={
-                    settings.valuationView === "deadline" &&
-                    settings.deadlineBoost === 0
-                      ? "is-active"
-                      : ""
-                  }
-                  onClick={() =>
-                    setSettings({ ...settings, deadlineBoost: 0 })
-                  }
-                >
-                  Off
-                  <small>No deadline adjustment</small>
-                </button>
-                <button
-                  type="button"
-                  disabled={SEASON_COMPLETE || settings.valuationView === "offseason"}
-                  className={
-                    settings.valuationView === "deadline" &&
-                    settings.deadlineBoost > 0
-                      ? "is-active"
-                      : ""
-                  }
-                  onClick={() =>
-                    setSettings({ ...settings, deadlineBoost: 15 })
-                  }
-                >
-                  On
-                  <small>Current wins + October SP value</small>
-                </button>
+            {!SEASON_COMPLETE && (
+              <div className="timing-presets deadline-presets">
+                <span>July deadline scenario</span>
+                <div>
+                  <button
+                    type="button"
+                    disabled={settings.valuationView === "offseason"}
+                    className={
+                      settings.valuationView === "deadline" &&
+                      settings.deadlineBoost === 0
+                        ? "is-active"
+                        : ""
+                    }
+                    onClick={() =>
+                      setSettings({ ...settings, deadlineBoost: 0 })
+                    }
+                  >
+                    Off
+                    <small>No deadline adjustment</small>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={settings.valuationView === "offseason"}
+                    className={
+                      settings.valuationView === "deadline" &&
+                      settings.deadlineBoost > 0
+                        ? "is-active"
+                        : ""
+                    }
+                    onClick={() =>
+                      setSettings({ ...settings, deadlineBoost: 15 })
+                    }
+                  >
+                    On
+                    <small>Current wins + October SP value</small>
+                  </button>
+                </div>
+                {settings.valuationView === "offseason" && (
+                  <small className="preset-reason">
+                    {DEADLINE_SCENARIO_REASON}
+                  </small>
+                )}
               </div>
-              {settings.valuationView === "offseason" && (
-                <small className="preset-reason">
-                  {DEADLINE_SCENARIO_REASON}
-                </small>
-              )}
-            </div>
+            )}
             <label>
               <span>Base dollars per WAR</span>
               <NumericField
@@ -4049,54 +4076,58 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
               />
               <em>WAR</em>
             </label>
-            <label>
-              <span>Custom deadline boost</span>
-              <NumericField
-                label="Custom deadline boost"
-                value={settings.deadlineBoost}
-                disabled={SEASON_COMPLETE || settings.valuationView === "offseason"}
-                min={0}
-                max={50}
-                onChange={(value) =>
-                  setSettings({ ...settings, deadlineBoost: value })
-                }
-              />
-              <em>%</em>
-            </label>
-            <label>
-              <span>October SP benchmark</span>
-              <NumericField
-                label="Net displaced starter baseline"
-                disabled={SEASON_COMPLETE || settings.valuationView === "offseason"}
-                value={settings.postseasonStarterBaselineWar}
-                min={0}
-                max={10}
-                onChange={(value) =>
-                  setSettings({
-                    ...settings,
-                    postseasonStarterBaselineWar: value,
-                  })
-                }
-              />
-              <em>WAR / 180</em>
-            </label>
-            <label>
-              <span>October workload equivalent</span>
-              <NumericField
-                label="Postseason equivalent share of a season"
-                disabled={SEASON_COMPLETE || settings.valuationView === "offseason"}
-                value={settings.postseasonEquivalentSeason}
-                min={0}
-                max={100}
-                onChange={(value) =>
-                  setSettings({
-                    ...settings,
-                    postseasonEquivalentSeason: value,
-                  })
-                }
-              />
-              <em>% season</em>
-            </label>
+            {!SEASON_COMPLETE && (
+              <>
+                <label>
+                  <span>Custom deadline boost</span>
+                  <NumericField
+                    label="Custom deadline boost"
+                    value={settings.deadlineBoost}
+                    disabled={settings.valuationView === "offseason"}
+                    min={0}
+                    max={50}
+                    onChange={(value) =>
+                      setSettings({ ...settings, deadlineBoost: value })
+                    }
+                  />
+                  <em>%</em>
+                </label>
+                <label>
+                  <span>October SP benchmark</span>
+                  <NumericField
+                    label="Net displaced starter baseline"
+                    disabled={settings.valuationView === "offseason"}
+                    value={settings.postseasonStarterBaselineWar}
+                    min={0}
+                    max={10}
+                    onChange={(value) =>
+                      setSettings({
+                        ...settings,
+                        postseasonStarterBaselineWar: value,
+                      })
+                    }
+                  />
+                  <em>WAR / 180</em>
+                </label>
+                <label>
+                  <span>October workload equivalent</span>
+                  <NumericField
+                    label="Postseason equivalent share of a season"
+                    disabled={settings.valuationView === "offseason"}
+                    value={settings.postseasonEquivalentSeason}
+                    min={0}
+                    max={100}
+                    onChange={(value) =>
+                      setSettings({
+                        ...settings,
+                        postseasonEquivalentSeason: value,
+                      })
+                    }
+                  />
+                  <em>% season</em>
+                </label>
+              </>
+            )}
             <label>
               <span>WAR-price inflation</span>
               <NumericField

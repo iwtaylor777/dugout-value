@@ -1223,3 +1223,46 @@ test("club-control surplus plus player-option surplus equals the total", () => {
     assert.ok(Math.abs(result.total - club - option) < 0.05);
   }
 });
+
+test("offseason valuation excludes completed baseYear seasons even without ros flag", () => {
+  const custom2026 = {
+    id: "custom-2026",
+    kind: "mlb",
+    custom: true,
+    name: "Custom MLB player",
+    team: "SEA",
+    position: "UTIL",
+    age: 27,
+    risk: 8,
+    tradeProtection: "none",
+    seasons: [{ year: 2026, war: 2.5, salary: 1, salaryMode: "fixed" }],
+  };
+  const custom2027 = {
+    ...custom2026,
+    id: "custom-2027",
+    seasons: [{ year: 2027, war: 2.5, salary: 1, salaryMode: "fixed" }],
+  };
+
+  // Current database has seasonRemainingFraction === 0.
+  const excludedResult = valuePlayer(custom2026, initialSettings, database);
+  assert.equal(excludedResult.rows[0].excluded, true);
+  assert.equal(excludedResult.total, 0);
+  assert.equal(excludedResult.pendingFreeAgent, true);
+
+  // 2027 season is discounted 1 year: ((2.5 - 0.5) * 11 * 1.03 - 1) / 1.10 = 19.6909...
+  const activeResult = valuePlayer(custom2027, initialSettings, database);
+  assert.equal(activeResult.rows[0].excluded, false);
+  assert.ok(Math.abs(activeResult.total - 19.6909090909) < 1e-6);
+  assert.equal(activeResult.pendingFreeAgent, false);
+
+  // Historical snapshot (seasonRemainingFraction > 0) and deadline view remain backward compatible.
+  assert.ok(archivedDatabase.meta.seasonRemainingFraction > 0);
+  const archivedOffseason = valuePlayer(custom2026, initialSettings, archivedDatabase);
+  assert.equal(archivedOffseason.rows[0].excluded, false);
+  assert.ok(archivedOffseason.total > 0);
+
+  const deadlineResult = valuePlayer(custom2026, deadlineView, database);
+  assert.equal(deadlineResult.rows[0].excluded, false);
+  assert.ok(deadlineResult.total > 0);
+});
+
