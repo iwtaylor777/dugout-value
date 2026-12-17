@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { TradePlayerSearch } from "./trade-player-search";
+import { SrOnly } from "../../a11y-label";
 import { createGmShareUrl, readGmSaveUrl } from "../../../lib/gm-share-url.mjs";
 import { createGame, act, encodeGame, decodeGame, replayGame, undoGame } from "../../../lib/gm-game.mjs";
 import depth from "../../data/depth-chart.json";
@@ -384,7 +385,7 @@ export function GmMode() {
       <aside className="gm-live-status" aria-label="Your offseason status"><div><strong>{teamName}</strong><span>{money(Math.abs(room))} {room<0?"over budget":"available"} · {alloc.total.toFixed(1)} WAR · {objective.label}</span><button type="button" disabled={running||!!pendingReset} onClick={()=>showTab("fa")}>Browse players</button></div>{pendingReset?<div role="group" aria-label="Confirm new offseason"><p>Start a new offseason? Your current game will be kept as a recovery link.</p><button type="button" onClick={()=>reset(pendingReset.team,pendingReset.competitive,true)}>Start new offseason</button><button type="button" onClick={()=>setPendingReset(null)}>Keep playing</button></div>:feedback&&<p role="status" data-tone={feedback.tone}>{feedback.text}</p>}</aside>
       {recovery && <p className="gm-note">An earlier save is preserved. <button type="button" onClick={()=>copy(createGmShareUrl(window.location.href,recovery),"recovery link")}>Copy recovery link</button></p>}
       <fieldset className="gm-controls" disabled={running||!!pendingReset}>
-      <legend className="gm-sr">Build your offseason</legend>
+      <legend className="sr-only">Build your offseason</legend>
       <div className="gm-market-mode">
         <label className="gm-field"><span>How do you want to play?</span><select value={competitive ? "competitive" : "quick"} onChange={e => reset(moves.team, e.target.value === "competitive")}><option value="quick">Quick offseason</option><option value="competitive">Competitive market</option></select></label>
         <p>{competitive ? "Three bidding rounds. Rival clubs have their own needs, budgets, and offers." : "Negotiate instant deals, then let the other clubs fill out their rosters."} Switching modes starts a new offseason.</p>
@@ -403,7 +404,7 @@ export function GmMode() {
               setBudgetDraft(null);
             }
           }} />M</label>
-          <small>{money(budget)} · 2026 payroll was {money(ctx.sim.teams[moves.team].cbt2026)}{defaultBudget(ctx, moves.team) > Math.round(ctx.sim.teams[moves.team].cbt2026) && <> · 2027 payroll already tops that, so the budget starts at that payroll + 5%</>}{moves.budget != null && <> · <button type="button" className="gm-link" onClick={() => update({ ...moves, budget: null })}>reset</button></>}</small>
+          <small>{money(budget)} · 2026 payroll was {money(ctx.sim.teams[moves.team].cbt2026)}{defaultBudget(ctx, moves.team) > Math.round(ctx.sim.teams[moves.team].cbt2026) && <> · 2027 payroll already tops that, so the budget starts at that payroll + 5%</>}{moves.budget != null && <> · <button type="button" className="gm-link" onClick={() => update({ ...moves, budget: null })}>reset<SrOnly> 2027 budget</SrOnly></button></>}</small>
         </div>
         <div className="gm-stats" aria-live="polite">
           <p><strong>{money(payroll)}</strong><span>2027 payroll{league.cash?.get(moves.team) ? " + net cash" : ""}</span></p>
@@ -439,8 +440,8 @@ export function GmMode() {
             {(status === "pending" || status === "submitted") && <p>{market.get(bid.pid)?.rivals.length ? `${market.get(bid.pid)!.rivals.length} rival ${market.get(bid.pid)!.rivals.length === 1 ? "club is" : "clubs are"} bidding.` : "No active rival bid."} Other clubs may enter later.</p>}
             {decisionRound && (status === "pending" || status === "submitted") && <p>Decision expected by round {decisionRound}. You can hold your offer by leaving it unchanged.</p>}
             {status === "undone" && <p>You undid this signing. It is no longer on your payroll.</p>}
-            {(status === "pending" || status === "submitted") && <div className="gm-offer-result-actions"><button type="button" className="gm-link" onClick={() => { setFaQuery(label(bid.pid)); setFaPos("All"); setFaBudgetOnly(false); setFaAlternatives(false); setFaLimit(20); showTab("fa"); }}>Review / revise offer<span className="gm-sr"> to {label(bid.pid)}</span></button><button type="button" className="gm-link" onClick={() => withdrawBid(bid.pid)}>Withdraw<span className="gm-sr"> offer to {label(bid.pid)}</span></button></div>}
-            {(status === "lost" || status === "unsigned" || status === "minor") && <div className="gm-offer-result-actions"><button type="button" className="gm-link" onClick={() => { setFaQuery(""); setFaPos(offerRoles[bid.pid] ?? "All"); setFaSort("gain"); setFaBudgetOnly(true); setFaAlternatives(true); setFaLimit(20); showTab("fa"); }}>Find {offerRoles[bid.pid] && offerRoles[bid.pid] !== "All" ? `${offerRoles[bid.pid]} ` : ""}alternatives<span className="gm-sr"> after your offer to {label(bid.pid)}</span></button></div>}
+            {(status === "pending" || status === "submitted") && <div className="gm-offer-result-actions"><button type="button" className="gm-link" onClick={() => { setFaQuery(label(bid.pid)); setFaPos("All"); setFaBudgetOnly(false); setFaAlternatives(false); setFaLimit(20); showTab("fa"); }}>Review / revise offer<SrOnly> to {label(bid.pid)}</SrOnly></button><button type="button" className="gm-link" onClick={() => withdrawBid(bid.pid)}>Withdraw<SrOnly> offer to {label(bid.pid)}</SrOnly></button></div>}
+            {(status === "lost" || status === "unsigned" || status === "minor") && <div className="gm-offer-result-actions"><button type="button" className="gm-link" onClick={() => { setFaQuery(""); setFaPos(offerRoles[bid.pid] ?? "All"); setFaSort("gain"); setFaBudgetOnly(true); setFaAlternatives(true); setFaLimit(20); showTab("fa"); }}>Find {offerRoles[bid.pid] && offerRoles[bid.pid] !== "All" ? `${offerRoles[bid.pid]} ` : ""}alternatives<SrOnly> after your offer to {label(bid.pid)}</SrOnly></button></div>}
           </li>)}</ul>}
         </section>
         {(marketNews.length > 0 || moves.market!.deals.length > 0 || moves.signings.length > 0) && (
@@ -517,8 +518,8 @@ export function GmMode() {
                         <small>{consensus ? consensus.singleSource ?? "Published forecast range" : guidance.basis}</small>
                       </td>
                       <td className="gm-offer" role="cell" data-label="Your offer · total guaranteed">
-                        <label><span className="gm-sr">Years for {row.name}</span><input type="number" min={1} max={13} value={d.years} onChange={(e) => setOffers((x) => ({ ...x, [pid]: { ...d, years: e.target.value, note: undefined } }))} /> yrs</label>
-                        <label><span className="gm-sr">Guaranteed total for {row.name}, $M</span>$<input type="number" min={0.8} step={0.1} placeholder="Total" value={d.total} onChange={(e) => setOffers((x) => ({ ...x, [pid]: { ...d, total: e.target.value, note: undefined } }))} />M <span className="gm-total-label">total</span></label>
+                        <label><SrOnly>Years for {row.name}</SrOnly><input type="number" min={1} max={13} value={d.years} onChange={(e) => setOffers((x) => ({ ...x, [pid]: { ...d, years: e.target.value, note: undefined } }))} /> yrs</label>
+                        <label><SrOnly>Guaranteed total for {row.name}, $M</SrOnly>$<input type="number" min={0.8} step={0.1} placeholder="Total" value={d.total} onChange={(e) => setOffers((x) => ({ ...x, [pid]: { ...d, total: e.target.value, note: undefined } }))} />M <span className="gm-total-label">total</span></label>
                         <button type="button" aria-label={`${highOffer===`${pid}:${d.years}:${d.total}`?"Confirm high offer for":bidding ? "Submit bid for" : "Offer contract to"} ${row.name}`} onClick={() => offer(pid)}>{highOffer===`${pid}:${d.years}:${d.total}`?"Confirm high offer":bidding ? pending ? "Update bid" : "Submit bid" : "Offer"}</button>
                         {pending && (Number(d.years) !== pending.years || Number(d.total) !== pending.total) && <small className="gm-draft-note">Draft changes not submitted. Your current bid is {pending.years} yrs, {money(pending.total)}.</small>}
                         <small className="gm-offer-cost">{Number(d.years) > 0 && Number(d.total) > 0 ? `${money(Number(d.total) / Number(d.years))}/year · ${money(Math.abs(offerRoom - Number(d.total) / Number(d.years)))} ${offerRoom >= Number(d.total) / Number(d.years) ? "room left" : "over budget"}${bidding ? " after pending offers" : ""}` : "Enter years and total $M"}</small>
@@ -632,7 +633,7 @@ export function GmMode() {
           {!moves.signings.length && !moves.trades.length && <p className="gm-muted">No moves yet.</p>}
           <ul className="gm-moves">
             {moves.signings.map((s, i) => <li key={`s${i}`}>Signed <strong>{label(s.pid)}</strong>, {yearsLabel(s.years)}, {money(s.total)} ({money(s.total / s.years)} a year) <button type="button" className="gm-link" aria-label={`Undo signing ${label(s.pid)}`} onClick={() => undo("signing", i)}>undo</button></li>)}
-            {moves.trades.map((t, i) => <li key={`t${i}`}>Traded {t.give.map((p) => V[p]?.n).join(", ") || "nothing"} to {ctx.sim.teams[t.partner].name} for <strong>{t.get.map((p) => V[p]?.n).join(", ") || "nothing"}</strong>{t.cash ? ` · ${t.cash > 0 ? "sent" : "received"} ${money(Math.abs(t.cash))} cash` : ""} <button type="button" className="gm-link" onClick={() => undo("trade", i)}>undo</button></li>)}
+            {moves.trades.map((t, i) => <li key={`t${i}`}>Traded {t.give.map((p) => V[p]?.n).join(", ") || "nothing"} to {ctx.sim.teams[t.partner].name} for <strong>{t.get.map((p) => V[p]?.n).join(", ") || "nothing"}</strong>{t.cash ? ` · ${t.cash > 0 ? "sent" : "received"} ${money(Math.abs(t.cash))} cash` : ""} <button type="button" className="gm-link" onClick={() => undo("trade", i)}>undo<SrOnly> trade with {ctx.sim.teams[t.partner].name} ({t.give.map((p) => V[p]?.n).filter(Boolean).join(", ") || "no players"} for {t.get.map((p) => V[p]?.n).filter(Boolean).join(", ") || "no players"})</SrOnly></button></li>)}
           </ul>
         </div>
       )}
