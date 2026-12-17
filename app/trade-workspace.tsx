@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import databaseJson from "./data/player-database.json";
 import playoffOddsJson from "./data/playoff-odds.json";
@@ -1039,6 +1039,7 @@ function TradeSensitivity({
 
 
 function NumericField({
+  id,
   value,
   onChange,
   step = 0.1,
@@ -1046,7 +1047,10 @@ function NumericField({
   max,
   label,
   disabled,
+  showLabel = false,
+  labelClassName,
 }: {
+  id?: string;
   value: number;
   onChange: (value: number) => void;
   step?: number;
@@ -1054,10 +1058,35 @@ function NumericField({
   max?: number;
   label: string;
   disabled?: boolean;
+  showLabel?: boolean;
+  labelClassName?: string;
 }) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  if (showLabel) {
+    return (
+      <span className="numeric-field-wrap">
+        <label htmlFor={inputId} className={labelClassName}>
+          {label}
+        </label>
+        <input
+          id={inputId}
+          className="compact-input"
+          type="number"
+          value={value}
+          step={step}
+          min={min}
+          max={max}
+          disabled={disabled}
+          onChange={(event) => onChange(Number(event.target.value))}
+        />
+      </span>
+    );
+  }
   return (
     <input
-      aria-label={label}
+      id={id}
+      aria-label={id ? undefined : label}
       className="compact-input"
       type="number"
       value={value}
@@ -2579,7 +2608,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     loadDiscoveryOffer(activeDiscoveryTarget, offer)
                   }
                 >
-                  Open in trade builder
+                  Open {offer.label} in trade builder
                 </button>
               </article>
             ))}
@@ -3151,129 +3180,149 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                         </div>
                       )}
                     <div className="projection-table">
-                      <div className="projection-row projection-head">
-                        <span>Year</span>
-                        <span>fWAR</span>
-                        <span>Pay type</span>
-                        <span>Salary</span>
-                        <span>Surplus</span>
-                      </div>
                       {selectedSeasons.map((season, index) => {
                         const row = values[selected.id]?.rows[index];
+                        const seasonId = `season-${selected.id}-${index}`;
+                        const surplusText = row?.excluded
+                          ? "Excluded"
+                          : row?.optedOut
+                            ? "Opted out"
+                            : money(row?.surplus ?? 0);
                         return (
-                          <div
-                            className={`projection-row${row?.excluded ? " is-excluded" : ""}${row?.optedOut ? " is-opted-out" : ""}`}
+                          <fieldset
+                            className={`projection-season${row?.excluded ? " is-excluded" : ""}${row?.optedOut ? " is-opted-out" : ""}`}
                             key={`${season.year}-${index}`}
                           >
-                            <NumericField
-                              label="Year"
-                              value={season.year}
-                              step={1}
-                              min={BASE_YEAR}
-                              onChange={(value) =>
-                                updateMlbSeasonAt(
-                                  selected.id,
-                                  index,
-                                  (item) => ({ ...item, year: value }),
-                                )
-                              }
-                            />
-                            <NumericField
-                              label="Projected fWAR"
-                              value={season.war}
-                              onChange={(value) =>
-                                updateMlbSeasonAt(
-                                  selected.id,
-                                  index,
-                                  (item) => ({ ...item, war: value, warOverride: true }),
-                                )
-                              }
-                            />
-                            <select
-                              aria-label="Salary type"
-                              value={season.contractType ?? season.salaryMode}
-                              onChange={(event) =>
-                                updateMlbSeasonAt(
-                                  selected.id,
-                                  index,
-                                  (item) => ({
-                                    ...item,
-                                    salaryMode: event.target
-                                      .value as SalaryMode,
-                                    contractType: event.target
-                                      .value as SalaryMode,
-                                  }),
-                                )
-                              }
-                            >
-                              <option value="fixed">Fixed</option>
-                              <option value="prearb">Pre-arb</option>
-                              <option value="arb1">Arb 1</option>
-                              <option value="arb2">Arb 2</option>
-                              <option value="arb3">Arb 3</option>
-                              <option value="arb4">Arb 4</option>
-                              <option value="clubOption">Club option</option>
-                              <option value="playerOption">
-                                Player option
-                              </option>
-                              <option value="mutualOption">
-                                Mutual option
-                              </option>
-                              <option value="vestingOption">
-                                Vesting option
-                              </option>
-                            </select>
-                            {season.salaryMode === "fixed" ||
-                            season.salaryMode.endsWith("Option") ? (
-                              <span className="salary-input-wrap">
-                                <NumericField
-                                  label="Salary in millions"
-                                  value={season.salary}
-                                  min={0}
-                                  onChange={(value) =>
+                            <legend className="projection-season-legend">
+                              <span>{season.year} season</span>
+                              <strong className="projection-season-surplus">
+                                {surplusText}
+                              </strong>
+                            </legend>
+                            <div className="projection-season-grid">
+                              <NumericField
+                                id={`${seasonId}-year`}
+                                showLabel
+                                labelClassName="season-field-label"
+                                label={`${season.year} year`}
+                                value={season.year}
+                                step={1}
+                                min={BASE_YEAR}
+                                onChange={(value) =>
+                                  updateMlbSeasonAt(
+                                    selected.id,
+                                    index,
+                                    (item) => ({ ...item, year: value }),
+                                  )
+                                }
+                              />
+                              <NumericField
+                                id={`${seasonId}-war`}
+                                showLabel
+                                labelClassName="season-field-label"
+                                label={`${season.year} projected fWAR`}
+                                value={season.war}
+                                onChange={(value) =>
+                                  updateMlbSeasonAt(
+                                    selected.id,
+                                    index,
+                                    (item) => ({ ...item, war: value, warOverride: true }),
+                                  )
+                                }
+                              />
+                              <span className="season-field">
+                                <label
+                                  htmlFor={`${seasonId}-pay-type`}
+                                  className="season-field-label"
+                                >
+                                  {season.year} pay type
+                                </label>
+                                <select
+                                  id={`${seasonId}-pay-type`}
+                                  value={season.contractType ?? season.salaryMode}
+                                  onChange={(event) =>
                                     updateMlbSeasonAt(
                                       selected.id,
                                       index,
-                                      (item) => ({ ...item, salary: value }),
+                                      (item) => ({
+                                        ...item,
+                                        salaryMode: event.target
+                                          .value as SalaryMode,
+                                        contractType: event.target
+                                          .value as SalaryMode,
+                                      }),
                                     )
                                   }
-                                />
-                                {!!season.expectedIncentives && (
-                                  <small>
-                                    incl. {money(season.expectedIncentives)} expected
-                                  </small>
-                                )}
+                                >
+                                  <option value="fixed">Fixed</option>
+                                  <option value="prearb">Pre-arb</option>
+                                  <option value="arb1">Arb 1</option>
+                                  <option value="arb2">Arb 2</option>
+                                  <option value="arb3">Arb 3</option>
+                                  <option value="arb4">Arb 4</option>
+                                  <option value="clubOption">Club option</option>
+                                  <option value="playerOption">
+                                    Player option
+                                  </option>
+                                  <option value="mutualOption">
+                                    Mutual option
+                                  </option>
+                                  <option value="vestingOption">
+                                    Vesting option
+                                  </option>
+                                </select>
                               </span>
-                            ) : (
-                              <span className="modelled-pay">
-                                <strong>
-                                  {money(row?.salary ?? 0)}
-                                  {season.salaryMode.startsWith("arb") && (
-                                    <em
-                                      className="est-tag"
-                                      title={ARB_ESTIMATE_NOTE}
-                                    >
-                                      {" "}
-                                      est.
-                                    </em>
+                              {season.salaryMode === "fixed" ||
+                              season.salaryMode.endsWith("Option") ? (
+                                <span className="salary-input-wrap">
+                                  <NumericField
+                                    id={`${seasonId}-salary`}
+                                    showLabel
+                                    labelClassName="season-field-label"
+                                    label={`${season.year} salary ($M)`}
+                                    value={season.salary}
+                                    min={0}
+                                    onChange={(value) =>
+                                      updateMlbSeasonAt(
+                                        selected.id,
+                                        index,
+                                        (item) => ({ ...item, salary: value }),
+                                      )
+                                    }
+                                  />
+                                  {!!season.expectedIncentives && (
+                                    <small>
+                                      incl. {money(season.expectedIncentives)} expected
+                                    </small>
                                   )}
-                                </strong>
-                                <small>
-                                  {season.salaryMode === "arb1"
-                                    ? "platform stats"
-                                    : season.salaryMode.startsWith("arb")
-                                      ? "platform + prior pay"
-                                      : "league minimum"}
-                                </small>
-                              </span>
-                            )}
-                            <strong>
-                              {row?.excluded
-                                ? "Excluded"
-                                : row?.optedOut
-                                  ? "Opted out"
-                                  : money(row?.surplus ?? 0)}
-                            </strong>
+                                </span>
+                              ) : (
+                                <span className="modelled-pay">
+                                  <span className="season-field-label">
+                                    {season.year} salary
+                                  </span>
+                                  <strong>
+                                    {money(row?.salary ?? 0)}
+                                    {season.salaryMode.startsWith("arb") && (
+                                      <em
+                                        className="est-tag"
+                                        title={ARB_ESTIMATE_NOTE}
+                                      >
+                                        {" "}
+                                        est.
+                                      </em>
+                                    )}
+                                  </strong>
+                                  <small>
+                                    {season.salaryMode === "arb1"
+                                      ? "platform stats"
+                                      : season.salaryMode.startsWith("arb")
+                                        ? "platform + prior pay"
+                                        : "league minimum"}
+                                  </small>
+                                </span>
+                              )}
+                            </div>
                             {(row?.excluded ||
                               row?.optedOut ||
                               row?.extrapolated) && (
@@ -3292,7 +3341,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                                   : ""}
                               </small>
                             )}
-                          </div>
+                          </fieldset>
                         );
                       })}
                     </div>
@@ -4354,7 +4403,9 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                             aria-controls={`projection-detail-${player.id}`}
                             onClick={() => setProjectionOpen((open) => (open === player.id ? null : player.id))}
                           >
-                            {projectionOpen === player.id ? "Hide details" : "2027 details"}
+                            {projectionOpen === player.id
+                              ? `Hide ${player.name} details`
+                              : `${player.name} 2027 details`}
                           </button>
                         )}
                       </div>

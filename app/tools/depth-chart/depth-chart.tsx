@@ -147,7 +147,7 @@ export function DepthChart() {
         <section className="dc-moves" aria-label={`${teamName} roster changes since the 2026 season`}>
           <h2>Roster changes since the season</h2>
           <div>
-            <div><h3>New ({moves.arrivals.length})</h3>{moves.arrivals.length ? <ul>{moves.arrivals.map((m) => <li key={m.p.i}><strong>{m.p.n}</strong> <span>{howText(m, true)}{result.unused.some((u) => u.i === m.p.i) ? " · no projected playing time yet" : ""}{m.date ? ` · ${shortDate(m.date)}` : ""}{m.source ? <> · <a href={m.source}>source</a></> : null}</span></li>)}</ul> : <p className="dc-note">None yet.</p>}</div>
+            <div><h3>New ({moves.arrivals.length})</h3>{moves.arrivals.length ? <ul>{moves.arrivals.map((m) => <li key={m.p.i}><strong>{m.p.n}</strong> <span>{howText(m, true)}{result.unused.some((u) => u.i === m.p.i) ? " · no projected playing time yet" : ""}{m.date ? ` · ${shortDate(m.date)}` : ""}{m.source ? <> · <a href={m.source}>{m.p.n} source</a></> : null}</span></li>)}</ul> : <p className="dc-note">None yet.</p>}</div>
             <div><h3>Gone ({moves.departures.length})</h3>{moves.departures.length ? <ul>{moves.departures.map((m) => <li key={m.p.i}><strong>{m.p.n}</strong> <span>{howText(m, false)}{m.to ? ` (${teamNames.get(m.to) ?? m.to})` : ""}{m.date ? ` · ${shortDate(m.date)}` : ""}</span></li>)}</ul> : <p className="dc-note">None yet.</p>}</div>
           </div>
           <p className="dc-note">Reported signings, trades, waiver claims and designations for assignment. New players are highlighted in the depth chart. Unsigned free agents are not listed as departures.</p>
@@ -254,7 +254,7 @@ export function DepthChart() {
                 </details>
               )}
               {removedEntries.length > 0 && (
-                <p><strong>Removed:</strong> {removedEntries.map((p, i) => <span key={p.i}>{i > 0 && ", "}{label(p)} <button type="button" className="dc-link" onClick={() => setRemoved((r) => r.filter((x) => x !== p.i))}>restore</button></span>)}</p>
+                <p><strong>Removed:</strong> {removedEntries.map((p, i) => <span key={p.i}>{i > 0 && ", "}<button type="button" className="dc-link" onClick={() => setRemoved((r) => r.filter((x) => x !== p.i))}>Restore {label(p)}</button></span>)}</p>
               )}
             </div>
           )}

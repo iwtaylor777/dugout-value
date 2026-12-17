@@ -276,3 +276,35 @@ test("GM mode starts with browsing and bidding, not a premature simulation butto
   assert.match(html, /2027 budget in millions/);
   assert.match(html, /Game limits/);
 });
+
+test("repeated controls include visible context and the season editor uses semantic fieldsets with explicit labels", async () => {
+  const research = await (await render("/research")).text();
+  assert.match(research, />Read the DV projections analysis</);
+  assert.match(research, />DV projections reproduction instructions</);
+  assert.match(research, />Read the defense pricing analysis</);
+  assert.match(research, />Read the swing-decision study results</);
+  assert.match(research, />Read the playing-time opportunity results</);
+  assert.doesNotMatch(research, />Read the analysis</);
+  assert.doesNotMatch(research, />Read the results</);
+  assert.doesNotMatch(research, />reproduction instructions</);
+
+  const home = await (await render("/")).text();
+  const featureStart = home.indexOf('class="feature-story"');
+  const featureSection = home.slice(featureStart, home.indexOf("</section>", featureStart));
+  assert.doesNotMatch(featureSection, /class="solid-link"/);
+
+  const trade = (await (await render("/tools/trade")).text()).replaceAll("<!-- -->", "");
+  assert.match(trade, /<fieldset class="projection-season"/);
+  assert.match(trade, /<legend class="projection-season-legend">/);
+  assert.match(trade, /<label for="season-mlb-\d+-\d+-war"[^>]*>\d{4} projected fWAR<\/label>/);
+  assert.match(trade, /<label for="season-mlb-\d+-\d+-pay-type"[^>]*>\d{4} pay type<\/label>/);
+
+  const projections = (await (await render("/tools/projections")).text()).replaceAll("<!-- -->", "");
+  assert.match(projections, /class="projection-detail-toggle"[^>]*>[^<]+ 2027 details<\/button>/);
+
+  const freeAgents = (await (await render("/tools/free-agents")).text()).replaceAll("<!-- -->", "");
+  assert.doesNotMatch(freeAgents, /<summary>Player note<\/summary>/);
+  assert.doesNotMatch(freeAgents, /<summary>Sources<\/summary>/);
+  assert.match(freeAgents, /<summary>[^<]+ note<\/summary>/);
+  assert.match(freeAgents, /<summary>[^<]+ sources<\/summary>/);
+});
