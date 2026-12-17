@@ -144,14 +144,23 @@
 .gm-table small { display: block; font-weight: 400; font-size: 13px; color: var(--gm-muted); line-height: 1.45; margin-top: 4px; }
 .gm-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gm-offer { min-width: 300px; }
+.gm-offer-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.gm-offer button.gm-preset-pill { min-height: 28px; padding: 3px 11px; border: 1px solid #d5cdbd; border-radius: 999px; background: #f6f1e6; color: var(--gm-muted); font-size: 12px; font-weight: 600; line-height: 1.2; cursor: pointer; transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease; }
+.gm-offer button.gm-preset-pill:hover { border-color: #6d8977; color: var(--gm-ink); background: #edf2ec; }
+.gm-offer button.gm-preset-pill.active,
+.gm-offer button.gm-preset-pill.active:hover { border-color: #2e5a44; background: #2e5a44; color: #fffdf8; }
+.gm-offer-inputs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .gm-offer label { display: inline-flex; align-items: center; gap: 4px; margin: 3px 6px 3px 0; font-size: 13px; color: var(--gm-muted); white-space: nowrap; }
 .gm-offer input { width: 66px; min-height: 44px; padding: 6px; border: 1px solid #bdbdad; border-radius: 4px; background: #fffdf6; color: var(--gm-ink); font-size: 16px; text-align: right; }
 .gm-offer label:nth-of-type(2) input { width: 80px; }
-.gm-offer button, .gm-propose button { min-height: 44px; padding: 8px 12px; border: 1px solid #6d8977; border-radius: 4px; background: #e8eee1; color: var(--gm-green); font-size: 14px; font-weight: 600; cursor: pointer; }
-.gm-offer button:hover, .gm-propose button:hover { background: #dce7d5; }
+.gm-offer button.gm-offer-submit, .gm-propose button { min-height: 44px; padding: 8px 12px; border: 1px solid #6d8977; border-radius: 4px; background: #e8eee1; color: var(--gm-green); font-size: 14px; font-weight: 600; cursor: pointer; }
+.gm-offer button.gm-offer-submit:hover, .gm-propose button:hover { background: #dce7d5; }
 .gm-offer small { display: block; white-space: normal; margin-top: 6px; font-size: 13px; }
-.gm-offer small.gm-bad { color: #93412f; } .gm-offer small.gm-good { color: var(--gm-green); }
+.gm-offer small.gm-bad { color: #93412f; font-weight: 500; } .gm-offer small.gm-good { color: var(--gm-green); font-weight: 500; }
 .gm-offer small.gm-draft-note { color:#8b4233; border-left:2px solid #b16a48; padding-left:7px; }
+.gm-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.gm-field-head label { font-size: 14px; font-weight: 600; color: var(--gm-muted); }
+.gm-field-head .term-hint-trigger { font-size: 12.5px; color: var(--gm-muted); }
 .gm-empty { color: var(--gm-muted); padding: 20px; line-height: 1.5; }
 .gm-trade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .gm-side { min-width: 0; border: 1px solid #c9d2c5; border-top: 3px solid #6d8977; border-radius: 6px; background: #fffdf6; padding: 16px; }
@@ -326,11 +335,11 @@
   .gm-total-label { display:none; }
   .gm-bottom-nav { align-items:flex-start; flex-direction:column; }
   .gm-odds tbody .num { font-size:13px; }
-  .gm-offer button { padding: 8px 10px; }
+  .gm-offer button.gm-offer-submit { padding: 8px 10px; }
   .gm-table td.gm-empty { grid-column: 1 / -1; padding: 20px; }
   .gm-table td.gm-empty::before { display: none; }
 }
 @media (max-width: 370px) {
   .gm-headline { flex-wrap: wrap; }
-  .gm-offer button { margin-top: 5px; }
+  .gm-offer button.gm-offer-submit { margin-top: 5px; }
 }

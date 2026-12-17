@@ -10,7 +10,7 @@ export const metadata: Metadata = pageMetadata({ title: "DV WAR leaderboard: hit
 export default function DvWarPage() {
   return <Publication active="tools">
     <JsonLd data={webPageJsonLd({ type: "CollectionPage", title: "DV WAR leaderboard: hitters", description, path: "/tools/dv-war" })} />
-    <header className="section-intro"><p className="eyebrow">Dugout Value tools</p><h1>DV WAR leaderboard</h1><p>I start with FanGraphs WAR and adjust batting credit for contact quality. Fielding, catcher framing, baserunning, positional and replacement runs retain full credit. The table shows how the batting adjustment changes each player’s value.</p></header>
+    <header className="section-intro"><p className="eyebrow">Dugout Value tools</p><h1>DV WAR leaderboard</h1><p>DV WAR starts with FanGraphs WAR and adjusts batting credit for contact quality. Fielding, catcher framing, baserunning, positional and replacement runs retain full credit. The table shows how the batting adjustment changes each player’s value.</p></header>
     <DvWarLeaderboard />
     <div className="dv-war-notes">
       <p><strong>Balls in play</strong> is half of expected minus actual contact runs, converted to wins. Expected value uses exit velocity, launch angle, direction, sprint speed, handedness and park. A positive adjustment means contact quality ran ahead of results, relative to the league. The adjustment is centered per PA across all hitters before the 300-PA cutoff, preserving the full league’s fWAR total. Displayed numbers are rounded.</p>

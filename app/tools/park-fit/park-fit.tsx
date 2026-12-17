@@ -8,6 +8,7 @@ import {
   type Mode, type Park, type Profile, type Season, type Selection, type Switch,
 } from "./data";
 import { SprayChart } from "./spray-chart";
+import { TermHint } from "../../term-hint";
 
 const recorded: Record<string, string> = {
   home_run: "home run", single: "single", double: "double", triple: "triple",
@@ -80,23 +81,23 @@ function Replay({ profile, parks, from, to, pa, mode, onDestination }: {
           ? "The sample doesn’t separate this hitter from the batting-side benchmark."
           : `This contact sample plays ${result.extra > 0 ? "better" : "worse"} than the batting-side benchmark.`}
       </p>
-      <div className="park-fit-metrics">
-        <div className="park-fit-primary"><span>Beyond batting-side benchmark</span><strong>{signed(result.extra)} runs</strong><small>Sample range {rangeLabel(result.extraRange)}</small></div>
-        <div><span>Total park effect</span><strong>{signed(result.runs)} runs</strong><small>Sample range {rangeLabel(result.range)}</small><small>Batting-side benchmark {signed(result.generic)} runs</small></div>
-        <div><span>Total effect in wOBA</span><strong>{signed(result.wobaPoints)} pts</strong><small>Sample range {rangeLabel(result.range, result.runsToWobaPoints)}</small></div>
-        <div><span>Batting wins equivalent</span><strong>{signed(result.wins, 2)}</strong><small>Sample range {rangeLabel(result.range, result.runsToWins, 2)}</small></div>
-      </div>
-      <p className="park-fit-note">The 95% sample ranges come from resampling the hitter’s games. They hold the fitted model and carry setting fixed.</p>
       <div className="park-fit-lines">
         {[{ stadium: from, estimate: result.base }, { stadium: to, estimate: result.target }].map(({ stadium, estimate }, i) => {
           return <div key={stadium.id} className={i ? "park-fit-destination-line" : undefined}>
             <small>{i ? "Destination replay" : "Reference replay"}</small><strong>{stadium.name}</strong>
-            <span>{battingLine(estimate.slash)} · {estimate.woba.toFixed(3).replace(/^0/, "")} wOBA</span>
+            <span>{battingLine(estimate.slash)} · {estimate.woba.toFixed(3).replace(/^0/, "")} <TermHint term="wOBA" label="wOBA" /></span>
             <dl aria-label="Expected hits">{estimate.hits.map((n, j) => <div key={j}><dt>{["1B", "2B", "3B", "HR"][j]}</dt><dd>{(n * result.scale).toFixed(1)}</dd></div>)}</dl>
           </div>;
         })}
       </div>
       <p className="park-fit-note">Expected hit counts at {pa} PA. This move changes expected homers by <strong>{signed(result.hits[3], 1)}</strong> with {modeLabel[mode]} and <strong>{signed(alternate.hits[3], 1)}</strong> with {modeLabel[alternateMode]}.</p>
+      <div className="park-fit-metrics">
+        <div className="park-fit-primary"><span>Beyond batting-side benchmark</span><strong>{signed(result.extra)} runs</strong><small>Sample range {rangeLabel(result.extraRange)}</small></div>
+        <div><span>Total park effect</span><strong>{signed(result.runs)} runs</strong><small>Sample range {rangeLabel(result.range)}</small><small>Batting-side benchmark {signed(result.generic)} runs</small></div>
+        <div><span><TermHint term="wOBA" label="Total effect in wOBA" /></span><strong>{signed(result.wobaPoints)} pts</strong><small>Sample range {rangeLabel(result.range, result.runsToWobaPoints)}</small></div>
+        <div><span>Batting wins equivalent</span><strong>{signed(result.wins, 2)}</strong><small>Sample range {rangeLabel(result.range, result.runsToWins, 2)}</small></div>
+      </div>
+      <p className="park-fit-note">The 95% sample ranges come from resampling the hitter’s games. They hold the fitted model and carry setting fixed.</p>
     </section>
 
     <PlayList switches={switches} from={from} to={to} points={profile.points} />
@@ -188,7 +189,7 @@ export function ParkFit() {
           <div className="park-fit-control"><label htmlFor="pf-pa">Season playing time</label><select id="pf-pa" value={pa} onChange={event => update({ pa: Number(event.target.value) })}>
             {playingTime.map(option => <option key={option} value={option}>{option} PA</option>)}
           </select></div>
-          <div className="park-fit-control"><label htmlFor="pf-carry">Home-run carry</label><select id="pf-carry" value={mode} onChange={event => update({ mode: event.target.value as Mode })}>
+          <div className="park-fit-control"><div className="park-fit-label-row"><label htmlFor="pf-carry">Home-run carry</label><TermHint term="Home-run carry" variant="icon" ariaLabel="Define Home-run carry" /></div><select id="pf-carry" value={mode} onChange={event => update({ mode: event.target.value as Mode })}>
             <option value="adjusted">Adjusted for typical carry</option><option value="standard">Standard trajectory</option>
           </select></div>
         </div>
