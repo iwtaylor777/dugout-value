@@ -17,9 +17,6 @@ export type ModelSettingsShape = {
 };
 
 export type ValuationView = "offseason" | "deadline";
-export const valuationViews: readonly ValuationView[];
-export function normalizeValuationView(value: unknown): ValuationView;
-export const FANGRAPHS_PROSPECT_DISCOUNT: 10;
 
 export type ValueRow = {
   year: number;

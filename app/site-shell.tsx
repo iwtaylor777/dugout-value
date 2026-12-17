@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import database from "./data/player-database.json";
 import { ToolsNavigation } from "./tools-navigation";
 
-export function SiteHeader({ active }: { active?: "home" | "analysis" | "tools" | "methods" | "about" }) {
+function SiteHeader({ active }: { active?: "home" | "analysis" | "tools" | "methods" | "about" }) {
   return <header className="publication-header">
     <Link className="publication-brand" href="/" aria-label="Dugout Value home"><span className="brand-diamond" aria-hidden="true">D</span><span>Dugout Value<small>Baseball analysis and tools</small></span></Link>
     <nav aria-label="Main navigation">
@@ -16,7 +16,7 @@ export function SiteHeader({ active }: { active?: "home" | "analysis" | "tools" 
   </header>;
 }
 
-export function SiteFooter() {
+function SiteFooter() {
   return <footer className="publication-footer"><div><Link href="/">Dugout Value</Link><p>Baseball analysis and trade-value tools using public projections and contract data.</p></div><nav aria-label="Footer navigation"><Link href="/analysis">Analysis</Link><Link href="/tools">Tools</Link><Link href="/teams">Team outlooks</Link><Link href="/players">Players</Link><Link href="/research">Research files</Link><Link href="/ledger">Trade & contract ledger</Link><Link href="/methods">Methods & data</Link><Link href="/about">About</Link><Link href="/privacy">Privacy</Link><a href="/feed.xml">RSS</a></nav><p className="footer-note">By Ian Taylor. Not affiliated with MLB, any club, or FanGraphs. Trade values are model estimates, not club valuations.</p></footer>;
 }
 

@@ -125,15 +125,6 @@ export function discoveryProjectionYear(
   baseYear: number,
   valuationView?: DiscoveryView,
 ): number;
-export function hasControlAfter(
-  player: DiscoveryPlayer | undefined,
-  baseYear: number,
-): boolean;
-export function isPendingFreeAgent(
-  player: DiscoveryPlayer | undefined,
-  baseYear: number,
-  value?: { pendingFreeAgent?: boolean },
-): boolean;
 export function rankTeamNeeds(
   players: DiscoveryPlayer[],
   teams: Array<string | { abbr: string }>,
