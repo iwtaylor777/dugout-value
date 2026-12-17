@@ -6,6 +6,7 @@ import "./roster-tools.css";
 import "./depth-chart-ux.css";
 import "./workspace-cleanup.css";
 import "./gm-mode.css";
+import "./term-hint.css";
 import { Analytics } from "./analytics";
 import { JsonLd } from "./json-ld";
 import { siteJsonLd } from "./seo";

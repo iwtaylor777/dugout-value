@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import data from "../../data/dv-war-hitters.json";
+import { TermHint } from "../../term-hint";
 
 type Row = { id: number; name: string; team: string; pos: string; pa: number; fwar: number; dvwar: number; bip: number };
 type Sort = "dvwar" | "diff" | "gain" | "fwar";
@@ -53,11 +54,11 @@ export function DvWarLeaderboard() {
             <tr>
               <th scope="col" className="num">#</th>
               <th scope="col">Player</th>
-              <th scope="col" className="num">PA</th>
-              <th scope="col" className="num">DV WAR</th>
-              <th scope="col" className="num">fWAR</th>
+              <th scope="col" className="num"><TermHint term="PA" /></th>
+              <th scope="col" className="num"><TermHint term="DV WAR" /></th>
+              <th scope="col" className="num"><TermHint term="fWAR" /></th>
               <th scope="col" className="num">Difference</th>
-              <th scope="col" className="num">Balls in play</th>
+              <th scope="col" className="num"><TermHint term="Balls in play" /></th>
             </tr>
           </thead>
           <tbody>

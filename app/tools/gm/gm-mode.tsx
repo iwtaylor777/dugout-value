@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { TradePlayerSearch } from "./trade-player-search";
+import { TermHint } from "../../term-hint";
 import { createGmShareUrl, readGmSaveUrl } from "../../../lib/gm-share-url.mjs";
 import { createGame, act, encodeGame, decodeGame, replayGame, undoGame } from "../../../lib/gm-game.mjs";
 import depth from "../../data/depth-chart.json";
@@ -13,7 +14,7 @@ import simData from "../../data/gm-sim.json";
 import payrollData from "../../data/team-payroll.json";
 import { allocate, bestAdditions, POSITIONS, PITCHING, eligiblePositions, isInferredPosition } from "../../../lib/depth-chart.mjs";
 import { matchesProjectionRole } from "../../../lib/projection-filters.mjs";
-import { expectedMarket, prospectBrief, ownedRoster, couldFitBudget, alternativeRole, isUsefulAlternative, resultImpact, tradeRosterImpact } from "../../../lib/gm-experience.mjs";
+import { expectedMarket, offerPresets, prospectBrief, ownedRoster, couldFitBudget, alternativeRole, isUsefulAlternative, resultImpact, tradeRosterImpact } from "../../../lib/gm-experience.mjs";
 import { matchesTradePlayer } from "../../../lib/gm-trade-search.mjs";
 import { advanceMarket, marketBoard, MARKET_ROUNDS, newMarket, userOfferOutcomes } from "../../../lib/gm-market.mjs";
 import {
@@ -406,9 +407,9 @@ export function GmMode() {
           <small>{money(budget)} · 2026 payroll was {money(ctx.sim.teams[moves.team].cbt2026)}{defaultBudget(ctx, moves.team) > Math.round(ctx.sim.teams[moves.team].cbt2026) && <> · 2027 payroll already tops that, so the budget starts at that payroll + 5%</>}{moves.budget != null && <> · <button type="button" className="gm-link" onClick={() => update({ ...moves, budget: null })}>reset</button></>}</small>
         </div>
         <div className="gm-stats" aria-live="polite">
-          <p><strong>{money(payroll)}</strong><span>2027 payroll{league.cash?.get(moves.team) ? " + net cash" : ""}</span></p>
+          <p><strong>{money(payroll)}</strong><span><TermHint term="CBT" label={`2027 CBT payroll${league.cash?.get(moves.team) ? " + net cash" : ""}`} /></span></p>
           <p className={room < 0 ? "gm-bad" : undefined}><strong>{money(Math.abs(room))}</strong><span>{room >= 0 ? "room under budget" : "over budget"}</span></p>
-          <p><strong>{mine.war.toFixed(1)}</strong><span>projected WAR</span></p>
+          <p><strong>{mine.war.toFixed(1)}</strong><span><TermHint term="WAR" label="projected WAR" /></span></p>
           <p><strong>{mine.rank}{["th", "st", "nd", "rd"][mine.rank % 10 > 3 || [11, 12, 13].includes(mine.rank % 100) ? 0 : mine.rank % 10]}</strong><span>in MLB</span></p>
         </div>
       </div>
@@ -494,18 +495,24 @@ export function GmMode() {
           <div className="gm-list-summary"><span>{faFiltered.length} free {faFiltered.length === 1 ? "agent matches" : "agents match"} · showing {faShown.length}</span>{bidding && <a href="#gm-market">Review bids and advance</a>}{(faQuery || faPos !== "All" || faBudgetOnly || faAlternatives) && <button type="button" className="gm-link" onClick={() => { setFaQuery(""); setFaPos("All"); setFaBudgetOnly(false); setFaAlternatives(false); setFaLimit(20); }}>Clear filters</button>}</div>
           <div className="gm-table-wrap" tabIndex={0} role="region" aria-label="Free-agent offers">
             <table className="gm-table" role="table">
-              <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Player</th><th scope="col" role="columnheader" className="num">2027 WAR</th><th scope="col" role="columnheader" className="num">Adds for you</th><th scope="col" role="columnheader">Expected market</th><th scope="col" role="columnheader">Your offer</th></tr></thead>
+              <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Player</th><th scope="col" role="columnheader" className="num">2027 WAR</th><th scope="col" role="columnheader" className="num">Adds for you</th><th scope="col" role="columnheader">Expected market <TermHint term="AAV" label="AAV" /></th><th scope="col" role="columnheader">Your offer</th></tr></thead>
               <tbody role="rowgroup">
                 {faShown.map(({ pid, row, gain, positions }) => {
                   const pending = moves.market?.bids.find(b => b.pid === pid);
                   const d = offers[pid] ?? (pending ? { years: String(pending.years), total: String(pending.total), note: undefined, ok: undefined } : defaultOffer());
                   const guidance = expectedMarket(row);
+                  const presets = offerPresets(row);
                   const consensus = row.marketForecast?.consensus;
                   const lowYears = consensus?.minYears ?? guidance.lowYears;
                   const highYears = consensus?.maxYears ?? guidance.highYears;
                   const marketTerm = lowYears === highYears ? yearsLabel(lowYears) : `${lowYears}–${highYears} yrs`;
                   const interest = market.get(pid);
                   const offerRoom = room - reserved + (pending ? pending.total / pending.years : 0);
+                  const parsedYears = Number(d.years);
+                  const parsedTotal = Number(d.total);
+                  const hasValidOffer = parsedYears > 0 && parsedTotal > 0;
+                  const annualOffer = hasValidOffer ? parsedTotal / parsedYears : 0;
+                  const overBudget = hasValidOffer && annualOffer > offerRoom;
                   return (
                     <tr key={pid} role="row">
                       <th scope="row" role="rowheader">{row.name}<small>{row.pos} · {row.team ?? "—"} · age {row.age}</small>{interest && <details className="gm-player-market"><summary>{interest.rivals.length ? `${interest.rivals.length} rival ${interest.rivals.length === 1 ? "club" : "clubs"} interested` : "No active rival bid"}</summary><p>Decision expected by round {Math.max(moves.market!.round + 1, interest.deadline)}. Values {interest.preference === "role" ? "a clear playing role" : "a chance to contend"} as a small tie-breaker.</p>{interest.rivals.length ? <ul>{interest.rivals.map(r => <li key={r.team}>{ctx.sim.teams[r.team].name}: around {money(Math.floor(r.total / 5) * 5)}–{money(Math.floor(r.total / 5) * 5 + 5)} over {r.years} yrs.</li>)}</ul> : <p>Other clubs could enter after their first choices sign.</p>}<p>Offers are estimates from the simulated market. Clubs may raise them within their limits.</p></details>}</th>
@@ -517,11 +524,33 @@ export function GmMode() {
                         <small>{consensus ? consensus.singleSource ?? "Published forecast range" : guidance.basis}</small>
                       </td>
                       <td className="gm-offer" role="cell" data-label="Your offer · total guaranteed">
-                        <label><span className="gm-sr">Years for {row.name}</span><input type="number" min={1} max={13} value={d.years} onChange={(e) => setOffers((x) => ({ ...x, [pid]: { ...d, years: e.target.value, note: undefined } }))} /> yrs</label>
-                        <label><span className="gm-sr">Guaranteed total for {row.name}, $M</span>$<input type="number" min={0.8} step={0.1} placeholder="Total" value={d.total} onChange={(e) => setOffers((x) => ({ ...x, [pid]: { ...d, total: e.target.value, note: undefined } }))} />M <span className="gm-total-label">total</span></label>
-                        <button type="button" aria-label={`${highOffer===`${pid}:${d.years}:${d.total}`?"Confirm high offer for":bidding ? "Submit bid for" : "Offer contract to"} ${row.name}`} onClick={() => offer(pid)}>{highOffer===`${pid}:${d.years}:${d.total}`?"Confirm high offer":bidding ? pending ? "Update bid" : "Submit bid" : "Offer"}</button>
+                        <div className="gm-offer-presets" role="group" aria-label={`Market offer presets for ${row.name}`}>
+                          {presets.map((preset) => {
+                            const active = hasValidOffer && parsedYears === preset.years && Math.abs(parsedTotal - preset.total) < 0.05;
+                            return (
+                              <button
+                                key={preset.key}
+                                type="button"
+                                className={`gm-preset-pill${active ? " active" : ""}`}
+                                aria-pressed={active}
+                                aria-label={`${preset.label} preset for ${row.name}: ${yearsLabel(preset.years)}, ${money(preset.total)} total`}
+                                onClick={() => {
+                                  setHighOffer("");
+                                  setOffers((x) => ({ ...x, [pid]: { years: String(preset.years), total: String(preset.total), note: undefined, ok: undefined } }));
+                                }}
+                              >
+                                {preset.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="gm-offer-inputs">
+                          <label><span className="gm-sr">Years for {row.name}</span><input type="number" min={1} max={13} value={d.years} onChange={(e) => setOffers((x) => ({ ...x, [pid]: { ...d, years: e.target.value, note: undefined } }))} /> yrs</label>
+                          <label><span className="gm-sr">Guaranteed total for {row.name}, $M</span>$<input type="number" min={0.8} step={0.1} placeholder="Total" value={d.total} onChange={(e) => setOffers((x) => ({ ...x, [pid]: { ...d, total: e.target.value, note: undefined } }))} />M <span className="gm-total-label">total</span></label>
+                          <button type="button" className="gm-offer-submit" aria-label={`${highOffer===`${pid}:${d.years}:${d.total}`?"Confirm high offer for":bidding ? "Submit bid for" : "Offer contract to"} ${row.name}`} onClick={() => offer(pid)}>{highOffer===`${pid}:${d.years}:${d.total}`?"Confirm high offer":bidding ? pending ? "Update bid" : "Submit bid" : "Offer"}</button>
+                        </div>
                         {pending && (Number(d.years) !== pending.years || Number(d.total) !== pending.total) && <small className="gm-draft-note">Draft changes not submitted. Your current bid is {pending.years} yrs, {money(pending.total)}.</small>}
-                        <small className="gm-offer-cost">{Number(d.years) > 0 && Number(d.total) > 0 ? `${money(Number(d.total) / Number(d.years))}/year · ${money(Math.abs(offerRoom - Number(d.total) / Number(d.years)))} ${offerRoom >= Number(d.total) / Number(d.years) ? "room left" : "over budget"}${bidding ? " after pending offers" : ""}` : "Enter years and total $M"}</small>
+                        <small className={`gm-offer-cost${hasValidOffer ? (overBudget ? " gm-bad" : " gm-good") : ""}`}>{hasValidOffer ? `${money(annualOffer)}/year (${money(parsedTotal)} total) · ${money(Math.abs(offerRoom - annualOffer))} ${overBudget ? "over budget" : "room left"}${bidding ? " after pending offers" : ""}` : "Select a preset or enter years and total $M"}</small>
                         {d.note && <small role="status" className={d.ok ? "gm-good" : "gm-bad"}>{d.note}</small>}
                       </td>
                     </tr>
@@ -564,7 +593,7 @@ export function GmMode() {
                     <h3>{title as string}</h3>
                     <ul className="gm-picked">{s.map((pid) => <li key={pid}><strong>{V[pid]?.n}</strong> <small>{V[pid]?.k === "p" ? `Prospect · ${prospectBrief(V[pid])}` : V[pid]?.pos}</small> <button type="button" className="gm-link" aria-label={`Remove ${V[pid]?.n} from offer`} onClick={() => { st(s.filter((x) => x !== pid)); setTradeNote(null); }}>remove</button>
                       <span className="gm-contract-line">{contractBrief(contracts[pid])}</span>
-                      {contracts[pid]?.seasons.length > 0 && <details className="gm-contract-detail"><summary>Contract / control through {contracts[pid].controlThrough ?? contracts[pid].seasons.at(-1)?.year}</summary><ul>{contracts[pid].seasons.map(year => <li key={year.year}>{year.year}: {money(year.salary)} · {contractType(year.type)}</li>)}</ul><p>Arbitration and pre-arbitration salaries are estimates. Club options depend on the team’s decision. Player options and opt-outs leave the decision with the player. The budget uses the saved CBT payroll charge, which can differ from annual cash salary.</p></details>}
+                      {contracts[pid]?.seasons.length > 0 && <details className="gm-contract-detail"><summary>Contract / control through {contracts[pid].controlThrough ?? contracts[pid].seasons.at(-1)?.year}</summary><ul>{contracts[pid].seasons.map(year => <li key={year.year}>{year.year}: {money(year.salary)} · {contractType(year.type)}</li>)}</ul><p>Arbitration and pre-arbitration salaries are estimates. Club options depend on the team’s decision. Player options and opt-outs leave the decision with the player. The budget uses the saved <TermHint term="CBT" label="CBT" /> payroll charge, which can differ from annual cash salary.</p></details>}
                     </li>)}{!s.length && <li className="gm-muted">Nobody yet</li>}</ul>
                     <TradePlayerSearch key={`${moves.team}-${partner}-${title}`} label={`Search ${title === "You send" ? "your players" : "their players"}`}
                       query={title === "You send" ? giveQuery : getQuery} onQuery={title === "You send" ? setGiveQuery : setGetQuery}
@@ -604,7 +633,7 @@ export function GmMode() {
             <p className="gm-note">{rosterShown.length} {rosterShown.length === 1 ? "player matches" : "players match"} · showing {Math.min(rosterLimit, rosterShown.length)}</p>
             <div className="gm-contracts-wrap"><table className="gm-contracts" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Player</th><th scope="col" role="columnheader">2027 budget</th><th scope="col" role="columnheader">Contract / control</th><th scope="col" role="columnheader">WAR at risk</th><th scope="col" role="columnheader">Trade options</th></tr></thead><tbody role="rowgroup">{rosterShown.slice(0, rosterLimit).map(({ pid, v, priced, contract, used, lostWar, roles }) => {
               const blocked = !priced ? "No trade valuation available" : v.prot === "full" ? "Full no-trade clause" : league.userAav.has(pid) || league.extraAav?.has(pid) || contract.minorInvite ? "Just signed this offseason" : "";
-              return <tr key={pid} role="row"><th scope="row" role="rowheader">{v.n}<small>{v.k === "p" ? `Prospect · ${prospectBrief(v)}` : prospectBrief(v)}</small><small>{contract.minorInvite ? "Non-roster invitation" : v.k === "p" ? "Not in the MLB playing-time projection" : used ? `${roles.join(" / ")} · ${Math.round(used)} ${roster.some(p => p.pid === pid && p.k === "b") ? roster.some(p => p.pid === pid && p.k === "p") ? "PA + IP" : "PA" : "IP"} assigned` : "Outside projected playing time"}</small></th>
+              return <tr key={pid} role="row"><th scope="row" role="rowheader">{v.n}<small>{v.k === "p" ? `Prospect · ${prospectBrief(v)}` : prospectBrief(v)}</small><small>{contract.minorInvite ? "Non-roster invitation" : v.k === "p" ? "Not in the MLB playing-time projection" : used ? <>{roles.join(" / ")} · {Math.round(used)} <TermHint term={roster.some(p => p.pid === pid && p.k === "b") ? (roster.some(p => p.pid === pid && p.k === "p") ? "PA + IP" : "PA") : "IP"} /> assigned</> : "Outside projected playing time"}</small></th>
                 <td role="cell" data-label="2027 budget">{contract.prospect || contract.minorInvite ? "No MLB charge" : <>{money(contract.hit)}<small>{contract.salary != null ? `${money(contract.salary)} cash salary` : "Estimated budget charge"}</small></>}</td>
                 <td role="cell" data-label="Contract / control">{contract.seasons.length ? <details className="gm-contract-detail"><summary>Through {contract.controlThrough ?? contract.seasons.at(-1)?.year}</summary><ul>{contract.seasons.map(year => <li key={year.year}>{year.year}: {money(year.salary)} · {contractType(year.type)}</li>)}</ul></details> : contract.prospect ? "Pre-MLB" : contract.minorInvite ? "Non-guaranteed" : "No future MLB seasons modeled"}</td>
                 <td role="cell" data-label="WAR at risk">{lostWar.toFixed(1)}<small>{used ? "Projected roster loss" : "No current MLB playing time"}</small></td>
@@ -661,7 +690,7 @@ export function GmMode() {
             <h3>What your offseason changed</h3>
             <p>{positionChanges[0].change > .05 ? <><strong>{positionChanges[0].pos} improved most:</strong> {positionChanges[0].before.toFixed(1)} → {positionChanges[0].after.toFixed(1)} projected WAR. </> : "No position improved by more than 0.05 projected WAR. "}{moves.signings.length} MLB {moves.signings.length === 1 ? "signing" : "signings"} and {moves.trades.length} {moves.trades.length === 1 ? "trade" : "trades"} completed.</p>
             <ul><li><strong>On the field</strong><span>{signedWins(results.you.mean - results.base.mean)} expected wins; {signedPts(results.you.playoffs - results.base.playoffs)} in playoff odds.</span></li><li><strong>Contract discipline</strong><span>{money(Math.max(0, budget - results.payroll))} under budget. {moves.signings.length ? <>Your signed contracts are {money(Math.abs(results.value.signings))} {results.value.signings >= 0 ? "below" : "above"} our term-adjusted model valuation.</> : "No free-agent guarantees added."}</span></li><li><strong>Future talent</strong><span>{moves.trades.flatMap(t => t.give).filter(pid => V[pid]?.k === "p").length} prospects sent; {moves.trades.flatMap(t => t.get).filter(pid => V[pid]?.k === "p").length} received. Trade value is {signedMoney(results.value.trades)}, including cash.</span></li></ul>
-            <p className="gm-note"><span className="gm-grade">{results.grade.label} <strong>{results.grade.letter}</strong></span> {results.grade.winWeight} × wins gained + model value ÷ $25M{results.grade.shortfall>0?` + ${results.grade.repair.toFixed(1)} payroll-repair points`:""}. These are disclosed game weights, not a measure of real GM skill.</p>
+            <p className="gm-note"><span className="gm-grade">{results.grade.label} <strong>{results.grade.letter}</strong></span> {results.grade.winWeight} × wins gained + <TermHint term="model value" label="model value ÷ $25M" />{results.grade.shortfall>0?` + ${results.grade.repair.toFixed(1)} payroll-repair points`:""}. These are disclosed game weights, not a measure of real GM skill.</p>
             {results.you.mean-results.base.mean>.25 && results.value.total< -5 && <p>You improved next season’s outlook, but paid for it in future talent or contract commitments. That cost also counts toward the grade.</p>}
             <ul className="gm-named-moves">{moves.signings.map(s=><li key={s.pid}><strong>Signed {label(s.pid)}</strong>: {yearsLabel(s.years)}, {money(s.total)}.</li>)}{moves.trades.map((t,i)=><li key={`trade-${i}`}><strong>Trade with {ctx.sim.teams[t.partner].name}</strong>: received {t.get.map(pid=>label(pid)).join(", ")||"salary relief"}; sent {t.give.map(pid=>label(pid)).join(", ")||"no players"}.</li>)}</ul>
           </section>

@@ -15,6 +15,8 @@ export type MarketGuidanceRow = {
   } | null;
 };
 export function expectedMarket(row: MarketGuidanceRow): { lowYears: number; highYears: number; lowAav: number | null; highAav: number | null; basis: string };
+export type OfferPreset = { key: "low" | "mid" | "high"; label: "Low" | "Mid" | "High"; years: number; total: number; aav: number };
+export function offerPresets(row: MarketGuidanceRow): OfferPreset[];
 export function prospectBrief(player: { pos?: string; age?: number; fv?: string | number | null; eta?: string | number | null }): string;
 export type RosterIdentity = { n: string; pos: string; k: "m" | "p"; age?: number; fv?: string | number; eta?: number; prot?: string };
 export function ownedRoster(ctx: import("./gm-sim.mjs").GmContext, owner: Map<string, string | null>, team: string): { pid: string; v: RosterIdentity; priced: boolean }[];

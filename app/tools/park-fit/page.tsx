@@ -22,7 +22,7 @@ export default function ParkFitPage() {
         <h1>{title}</h1>
         <p>Replay a hitter’s past contact over 81 home games. Compare his batting line with the usual effect for his batting side and watch the balls that change.</p>
         <nav className="roster-tool-links" aria-label="Related reading">
-          <Link href="/analysis/what-a-new-ballpark-changes">How I tested ballpark fit</Link>
+          <Link href="/analysis/what-a-new-ballpark-changes">How ballpark fit is tested</Link>
           <Link href="/tools/free-agents">Free-agent tracker</Link>
         </nav>
       </header>

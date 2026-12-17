@@ -275,4 +275,34 @@ test("GM mode starts with browsing and bidding, not a premature simulation butto
   assert.match(html, /aria-controls="gm-panel-fa"/);
   assert.match(html, /2027 budget in millions/);
   assert.match(html, /Game limits/);
+  assert.match(html, /data-term-hint="CBT"/);
+  assert.match(html, /data-term-hint="WAR"/);
+  assert.match(html, /data-term-hint="AAV"/);
+  assert.match(html, /class="gm-offer-presets"/);
+  assert.match(html, /Low preset for/);
+  assert.match(html, /Mid preset for/);
+  assert.match(html, /High preset for/);
+});
+
+test("specialized tools expose accessible TermHint triggers, plain-language park-fit order, and third-person intros", async () => {
+  const depthHtml = await (await render("/tools/depth-chart")).text();
+  assert.match(depthHtml, /data-term-hint="CBT"/);
+  assert.doesNotMatch(depthHtml, /class="[^"]*\bdc-tag\b[^"]*"[^>]*title="/);
+
+  const faHtml = await (await render("/tools/free-agents")).text();
+  for (const term of ["fWAR", "DV WAR", "AAV", "model value"]) {
+    assert.ok(faHtml.includes(`data-term-hint="${term}"`), term);
+  }
+
+  const parkHtml = (await (await render("/tools/park-fit")).text()).replaceAll("<!-- -->", "");
+  assert.ok(parkHtml.indexOf('class="park-fit-lines"') < parkHtml.indexOf('class="park-fit-metrics"'), "projected batting lines precede benchmark cards");
+  assert.match(parkHtml, /data-term-hint="wOBA"/);
+  assert.match(parkHtml, /data-term-hint="Home-run carry"/);
+  const parkHeader = parkHtml.match(/<header class="section-intro[\s\S]*?<\/header>/)?.[0] ?? "";
+  assert.doesNotMatch(parkHeader, /\b(I|my)\b/i);
+
+  const dvWarHtml = await (await render("/tools/dv-war")).text();
+  assert.match(dvWarHtml, /data-term-hint="Balls in play"/);
+  const dvWarHeader = dvWarHtml.match(/<header class="section-intro[\s\S]*?<\/header>/)?.[0] ?? "";
+  assert.doesNotMatch(dvWarHeader, /\b(I|my)\b/i);
 });
