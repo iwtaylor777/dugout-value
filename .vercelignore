@@ -16,7 +16,6 @@
 *.log
 
 # Local-only folders that the site never reads
-/Red Sox
 /tmp
 /output
 /dist
