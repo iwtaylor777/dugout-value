@@ -41,6 +41,23 @@ test("the main banner offers a collapsed dropdown with all tools", async () => {
     assert.match(html, new RegExp(`href="/tools/${path}"`));
   }
   assert.match(html, /<a\b(?=[^>]*class="tools-navigation-all")(?=[^>]*href="\/tools")[^>]*>/);
+  assert.match(html, /role="combobox"[^>]*aria-autocomplete="list"[^>]*aria-expanded="false"/);
+  assert.match(html, /role="listbox"[^>]*aria-label="Search suggestions"/);
+});
+
+test("players directory renders filter controls and 404 page renders inline search recovery", async () => {
+  const playersHtml = (await (await render("/players")).text()).replaceAll("<!-- -->", "");
+  assert.match(playersHtml, /class="directory-controls"/);
+  assert.match(playersHtml, /All teams/);
+  assert.match(playersHtml, /All positions/);
+  assert.match(playersHtml, /Showing <strong>150<\/strong> of 150 players/);
+
+  const notFound = await render("/players/unknown-player");
+  assert.equal(notFound.status, 404);
+  const notFoundHtml = await notFound.text();
+  assert.match(notFoundHtml, /class="not-found-search"/);
+  assert.match(notFoundHtml, /site-search-inline/);
+  assert.ok(notFoundHtml.indexOf('class="not-found-search"') < notFoundHtml.indexOf('class="not-found-links"'));
 });
 
 test("the ballpark fit article and replay agree on the Suzuki scenario and cross-link", async () => {

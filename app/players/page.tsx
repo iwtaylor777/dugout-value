@@ -5,7 +5,8 @@ import { JsonLd } from "../json-ld";
 import { Publication } from "../site-shell";
 import { getProfile, modelContext, money, profiles } from "./profiles";
 import { getPlayerDirectory } from "./directory";
-import { getTeamSlugByAbbr } from "../teams/team-data";
+import { getAllTeams, getTeamSlugByAbbr } from "../teams/team-data";
+import { PlayersDirectoryTable, type DirectoryRow } from "./players-directory-table";
 
 const title = "MLB player projections & trade values";
 const description = "2027 MLB projections, estimated trade surplus values, and free-agent contract valuations for 150 top players, plus in-depth model case studies.";
@@ -14,6 +15,40 @@ export const metadata: Metadata = pageMetadata({ title, description, path: "/pla
 
 export default function Players() {
   const directory = getPlayerDirectory();
+  const teamNameByAbbr = new Map(getAllTeams().map((t) => [t.abbr, t.name]));
+
+  const rows: DirectoryRow[] = directory.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    team: p.team,
+    teamSlug: getTeamSlugByAbbr(p.team),
+    position: p.position,
+    war2027: p.war2027,
+    surplusFormatted: money(p.surplus),
+    controlLabel: p.isFreeAgent ? "2026–27 FA" : (p.controlThrough ? `Thru ${p.controlThrough}` : "—"),
+    isFreeAgent: p.isFreeAgent,
+  }));
+
+  const teamAbbrs = Array.from(new Set(directory.map((p) => p.team).filter((t): t is string => Boolean(t)))).sort();
+  const teams = teamAbbrs.map((abbr) => ({ abbr, name: teamNameByAbbr.get(abbr) ?? abbr }));
+  const POSITION_ORDER = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "OF", "DH", "SP", "RP", "P", "TWP"];
+  const positionSet = new Set<string>();
+  for (const p of directory) {
+    for (const part of p.position.split("/")) {
+      const trimmed = part.trim();
+      if (trimmed && trimmed !== "—") positionSet.add(trimmed);
+    }
+  }
+  const positions = Array.from(positionSet).sort((a, b) => {
+    const ia = POSITION_ORDER.indexOf(a);
+    const ib = POSITION_ORDER.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+
   return (
     <Publication>
       <JsonLd
@@ -34,7 +69,7 @@ export default function Players() {
         <p className="eyebrow">Player directory &amp; case studies</p>
         <h1>MLB player projections &amp; trade values</h1>
         <p>
-          Explore 2027 projections, contract control, and estimated trade surplus value across 150 top MLB players and free agents, plus three in-depth model case studies. Player data refreshed {modelContext.playerDataAsOf}.
+          Explore 2027 projections, contract control, and estimated trade surplus value across 150 top MLB players and free agents, plus three in-depth model case studies. Player data refreshed {modelContext.playerDataAsOf} · Model {modelContext.modelVersion}.
         </p>
       </header>
 
@@ -66,36 +101,7 @@ export default function Players() {
           <h2 id="directory-heading">Top 150 players &amp; free agents</h2>
           <Link href="/tools/rankings">Full value rankings →</Link>
         </div>
-        <div className="article-table-wrap">
-          <table>
-            <caption>2027 projected fWAR and estimated surplus value (2027 onward) under default Dugout Value settings.</caption>
-            <thead>
-              <tr>
-                <th scope="col">Player</th>
-                <th scope="col">Team</th>
-                <th scope="col">Pos</th>
-                <th scope="col" className="num">2027 WAR</th>
-                <th scope="col" className="num">Est. surplus</th>
-                <th scope="col" className="num">Control / status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {directory.map((p) => {
-                const tSlug = getTeamSlugByAbbr(p.team);
-                return (
-                  <tr key={p.id}>
-                    <th scope="row"><Link href={`/players/${p.slug}`}>{p.name}</Link></th>
-                    <td>{tSlug ? <Link href={`/teams/${tSlug}`}>{p.team}</Link> : (p.team ?? "—")}</td>
-                    <td>{p.position}</td>
-                    <td className="num">{p.war2027 != null ? p.war2027.toFixed(1) : "—"}</td>
-                    <td className="num"><strong>{money(p.surplus)}</strong></td>
-                    <td className="num">{p.isFreeAgent ? "2026–27 FA" : (p.controlThrough ? `Thru ${p.controlThrough}` : "—")}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <PlayersDirectoryTable rows={rows} teams={teams} positions={positions} />
       </section>
 
       <aside className="editorial-principle">
