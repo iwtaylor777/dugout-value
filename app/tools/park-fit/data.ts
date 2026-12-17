@@ -6,7 +6,7 @@ export type Park = { id: string; name: string; venue: number; distances: number[
 type Line = { slash: number[]; woba: number; hits: number[] };
 type ReplayLine = Line & { runs: number; hrFlags: number };
 export type Range = number[];
-export type Play = {
+type Play = {
   id: string; date: string; result: string; ev: number; la: number; spray: number; distance: number | null;
   clears: Record<Mode, string[]>; inPlay: Partial<Record<string, number[]>>;
 };
@@ -22,7 +22,7 @@ export type Switch = { play: Play; gained: boolean; staysAt: Park; chances: numb
 export const playingTime = [400, 500, 600, 700];
 export const defaultSelection: Selection = { player: "673548", year: 2026, from: "", to: "bos", pa: 600, mode: "adjusted" };
 export const parkPlayers = data.players as ParkPlayer[];
-export const parkSeasons = data.seasons as Season[];
+const parkSeasons = data.seasons as Season[];
 export const availableSeasons = (player: string) => parkPlayers.find(option => option.id === player)?.seasons ?? parkSeasons;
 export const parksFor = (year: Season): Park[] => data.parks[year];
 export const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -67,7 +67,7 @@ export function selectionUrl(selection: Selection, href: string) {
   return url;
 }
 
-export function parkRange(ranges: Range[], count: number, from: number, to: number) {
+function parkRange(ranges: Range[], count: number, from: number, to: number) {
   if (from === to) return [0, 0];
   const lower = Math.min(from, to), higher = Math.max(from, to);
   const i = lower * (2 * count - lower - 1) / 2 + higher - lower - 1;

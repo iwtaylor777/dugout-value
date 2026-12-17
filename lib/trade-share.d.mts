@@ -12,10 +12,6 @@ export function resolveSharedPlayerId<T extends SharedPlayerAliasTarget>(
 export function sharedSnapshotWarning(savedSnapshot: unknown, bundledSnapshot: string): string | null;
 export const TRADE_SHARE_MODEL_VERSION: "2026-10-25.1";
 export function sharedModelWarning(savedModelVersion: unknown): string | null;
-export const LEGACY_SHARED_SETTINGS: Readonly<{
-  timingPreference: 0;
-  valuationView: "deadline";
-}>;
 export function restoreSharedSettings<T extends Record<string, unknown>>(
   value: unknown,
   defaults: T,

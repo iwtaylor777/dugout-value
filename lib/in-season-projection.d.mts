@@ -24,9 +24,6 @@ export type InSeasonTalentUpdate = {
   providers: ProviderProjectionChange[];
 };
 
-export const NEXT_YEAR_SIGNAL_CARRY: number;
-export const ANNUAL_SIGNAL_DECAY: number;
-
 export function projectionRate(
   row: ProjectionRow | null | undefined,
   role: ProjectionRole,
