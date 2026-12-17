@@ -268,7 +268,9 @@ test("GM mode starts with browsing and bidding, not a premature simulation butto
   assert.match(html, /<h1>GM mode<\/h1>/);
   assert.match(html, /2027 budget \(payroll \+ trade cash\)/);
   assert.match(html, /Free agents/);
-  assert.match(html, /Browse players/);
+  assert.match(html, /aria-expanded="false"[^>]*aria-controls="gm-setup-drawer"/);
+  assert.match(html, /id="gm-setup-drawer"[^>]*hidden/);
+  assert.match(html, /Market desk/);
   assert.match(html, /Advance to round/);
   assert.doesNotMatch(html, /Finish offseason · simulate 2027/);
   assert.match(html, /Most WAR added/);

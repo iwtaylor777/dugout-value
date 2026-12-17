@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({ title, description, path: "/too
 export default function GmPage() {
   return <Publication active="tools">
     <JsonLd data={webPageJsonLd({ type: "WebApplication", title, description, path: "/tools/gm" })} />
-    <header className="section-intro roster-tool-intro gm-intro"><p className="eyebrow">Your offseason, your call</p><h1>GM mode</h1><p>Build a better 2027 roster. Sign free agents, work the trade market, and see whether your moves pay off.</p><nav className="roster-tool-links" aria-label="GM Mode guides"><DisclosureLink target="gm-how-it-works">Game rules</DisclosureLink><Link href="/tools/depth-chart">Depth charts</Link><Link href="/tools/free-agents">Free-agent tracker</Link></nav></header>
+    <header className="section-intro roster-tool-intro gm-intro"><p className="eyebrow">Your offseason, your call</p><div className="gm-intro-head"><h1>GM mode</h1><nav className="roster-tool-links" aria-label="GM Mode guides"><DisclosureLink target="gm-how-it-works">Game rules</DisclosureLink><Link href="/tools/depth-chart">Depth charts</Link><Link href="/tools/free-agents">Free-agent tracker</Link></nav></div><p>Build a better 2027 roster. Sign free agents, work the trade market, and see whether your moves pay off.</p></header>
     <GmMode />
     <details className="dv-war-notes roster-method" id="gm-how-it-works">
       <summary>How the simulation works</summary>
