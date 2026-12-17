@@ -6,6 +6,7 @@ import { articles, isExplainer, type Article } from "./articles";
 import { Publication, SnapshotNotice } from "./site-shell";
 import { pageMetadata } from "./seo";
 import { NavArrow } from "./nav-arrow";
+import { SrOnly } from "./a11y-label";
 
 export const metadata: Metadata = pageMetadata({
   title: "Dugout Value: Baseball analysis & tools",
@@ -54,7 +55,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       </div>
       <SnapshotNotice compact/>
     </section>
-    <section className="feature-story" aria-labelledby="feature-title"><div className="feature-copy"><p className="eyebrow">Featured {feature.category === "Analysis" ? "analysis" : "research"} <span>{feature.dateLabel}</span></p><h2 id="feature-title"><Link href={`/analysis/${feature.slug}`}>{feature.title}</Link></h2><p>{feature.summary}</p><div className="story-meta">By {feature.author}<span>·</span>{feature.readTime}</div><Link className="solid-link" href={`/analysis/${feature.slug}`}>Read the {feature.category === "Analysis" ? "analysis" : "research"} <NavArrow/></Link></div>{feature.featurePanel}</section>
+    <section className="feature-story" aria-labelledby="feature-title"><div className="feature-copy"><p className="eyebrow">Featured {feature.category === "Analysis" ? "analysis" : "research"} <span>{feature.dateLabel}</span></p><h2 id="feature-title"><Link href={`/analysis/${feature.slug}`}>{feature.title}</Link></h2><p>{feature.summary}</p><div className="story-meta">By {feature.author}<span>·</span>{feature.readTime}</div><Link className="solid-link" href={`/analysis/${feature.slug}`}>Read the {feature.category === "Analysis" ? "analysis" : "research"}<SrOnly> for {feature.title}</SrOnly> <NavArrow/></Link></div>{feature.featurePanel}</section>
     <section className="reading-section" aria-labelledby="research-heading"><div className="section-heading"><h2 id="research-heading">More research</h2><Link href="/analysis">All analysis <NavArrow/></Link></div><div className="story-grid">{research.map(article => <StoryCard article={article} key={article.slug}/>)}</div></section>
     <section className="reading-section" aria-labelledby="model-heading"><div className="section-heading"><h2 id="model-heading">How to read the trade model</h2><Link href="/methods#trade-model">Methods & data <NavArrow/></Link></div><div className="story-grid">{explainers.map(article => <StoryCard article={article} key={article.slug}/>)}</div></section>
     <aside className="editorial-principle"><h2>About the trade estimates</h2><p>The model combines public projections with contract and team-control data. Its default value per win, discount rate, and value ranges are choices you can inspect in the methods notes and change in the trade builder.</p><Link className="text-link" href="/methods">Methods and data <NavArrow/></Link></aside>

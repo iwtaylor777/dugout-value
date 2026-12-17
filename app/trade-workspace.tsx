@@ -14,6 +14,7 @@ import {
 } from "../lib/value-model.mjs";
 import { PlayerValueDialog } from "./player-value-dialog";
 import { ToolConnectionStatus } from "./tool-connection-status";
+import { SrOnly } from "./a11y-label";
 import { PROJECTION_POSITIONS, matchesProjectionRole, matchesProjectionSearch, laterProjectionWar } from "../lib/projection-filters.mjs";
 import { compareTableValues } from "../lib/table-sort.mjs";
 import { buildTradeShareUrl, decodeTradeState, isLegacySettingsLink, resolveSharedPlayerId, restoreSharedSettings, sharedModelWarning, sharedSnapshotWarning, TRADE_SHARE_MODEL_VERSION } from "../lib/trade-share.mjs";
@@ -2580,6 +2581,10 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   }
                 >
                   Open in trade builder
+                  <SrOnly>
+                    {" "}
+                    for {offer.label} ({activeDiscoveryTarget.player.name})
+                  </SrOnly>
                 </button>
               </article>
             ))}
@@ -3166,7 +3171,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                             key={`${season.year}-${index}`}
                           >
                             <NumericField
-                              label="Year"
+                              label={`Year for row ${index + 1} (${season.year})`}
                               value={season.year}
                               step={1}
                               min={BASE_YEAR}
@@ -3179,7 +3184,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                               }
                             />
                             <NumericField
-                              label="Projected fWAR"
+                              label={`${season.year} Projected fWAR`}
                               value={season.war}
                               onChange={(value) =>
                                 updateMlbSeasonAt(
@@ -3190,7 +3195,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                               }
                             />
                             <select
-                              aria-label="Salary type"
+                              aria-label={`${season.year} Salary type`}
                               value={season.contractType ?? season.salaryMode}
                               onChange={(event) =>
                                 updateMlbSeasonAt(
@@ -3227,7 +3232,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                             season.salaryMode.endsWith("Option") ? (
                               <span className="salary-input-wrap">
                                 <NumericField
-                                  label="Salary in millions"
+                                  label={`${season.year} Salary in millions`}
                                   value={season.salary}
                                   min={0}
                                   onChange={(value) =>
@@ -4355,6 +4360,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                             onClick={() => setProjectionOpen((open) => (open === player.id ? null : player.id))}
                           >
                             {projectionOpen === player.id ? "Hide details" : "2027 details"}
+                            <SrOnly> for {player.name}</SrOnly>
                           </button>
                         )}
                       </div>

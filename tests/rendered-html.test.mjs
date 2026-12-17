@@ -276,3 +276,39 @@ test("GM mode starts with browsing and bidding, not a premature simulation butto
   assert.match(html, /2027 budget in millions/);
   assert.match(html, /Game limits/);
 });
+
+test("repeated links, disclosures, buttons, and season inputs include visually hidden or scoped context", async () => {
+  const stripComments = (html) => html.replaceAll("<!-- -->", "");
+
+  const home = stripComments(await (await render("/")).text());
+  assert.match(home, /class="solid-link"[^>]*>Read the (?:analysis|research)<span class="sr-only"> for [^<]+<\/span>/);
+
+  const research = stripComments(await (await render("/research")).text());
+  assert.match(research, />Read the analysis<span class="sr-only"> for Dugout Value projections against ZiPS and Steamer<\/span><\/a>/);
+  assert.match(research, />Read the analysis<span class="sr-only"> for How free agency prices defense<\/span><\/a>/);
+  assert.match(research, />Read the results<span class="sr-only"> for Decision skill against elite pitching: original study and holdout<\/span><\/a>/);
+  assert.match(research, />Read the results<span class="sr-only"> for Roster and minor-league opportunity test<\/span><\/a>/);
+  assert.match(research, />reproduction instructions<span class="sr-only"> for Dugout Value projections against ZiPS and Steamer<\/span><\/a>/);
+  assert.match(research, />reproduction instructions<span class="sr-only"> for DV WAR with a contact adjustment and full fielding credit<\/span><\/a>/);
+
+  const trade = stripComments(await (await render("/tools/trade")).text());
+  assert.match(trade, /aria-label="Year for row 1 \(\d{4}\)"/);
+  assert.match(trade, /aria-label="\d{4} Projected fWAR"/);
+  assert.match(trade, /aria-label="\d{4} Salary type"/);
+  assert.match(trade, /aria-label="\d{4} Salary in millions"/);
+
+  const projections = stripComments(await (await render("/tools/projections")).text());
+  assert.match(projections, /class="projection-detail-toggle"[^>]*>2027 details<span class="sr-only"> for [^<]+<\/span><\/button>/);
+
+  const freeAgents = stripComments(await (await render("/tools/free-agents")).text());
+  assert.match(freeAgents, /<summary>Player note<span class="sr-only"> for [^<]+<\/span><\/summary>/);
+  assert.match(freeAgents, /<summary>Sources<span class="sr-only"> for [^<]+<\/span><\/summary>/);
+
+  const depthChart = stripComments(await (await render("/tools/depth-chart")).text());
+  assert.match(depthChart, /<th scope="col"><span class="sr-only">Move<\/span><\/th>/);
+  assert.doesNotMatch(depthChart, /class="dc-sr"/);
+
+  const gm = stripComments(await (await render("/tools/gm")).text());
+  assert.match(gm, /<legend class="sr-only">Build your offseason<\/legend>/);
+  assert.doesNotMatch(gm, /class="gm-sr"/);
+});

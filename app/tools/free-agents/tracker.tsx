@@ -6,6 +6,7 @@ import data from "../../data/free-agent-tracker.json";
 import signingsData from "../../data/free-agent-signings.json";
 import { signedContractGap } from "../../../lib/free-agent-signing-gap.mjs";
 import { compareTableValues } from "../../../lib/table-sort.mjs";
+import { SrOnly } from "../../a11y-label";
 
 const parkPlayerIds = new Set(parkPlayers.map(player => `mlb-${player.id}`));
 
@@ -157,8 +158,8 @@ export function FreeAgentTracker() {
                   <th scope="row">
                     {p.name}
                     <small className="dv-war-sub">{p.pos} · {p.team ?? "—"}</small>
-                    {parkPlayerIds.has(p.id) && <Link className="fa-park-link" href={`/tools/park-fit?p=${p.id.slice(4)}`}>Ballpark fit<span className="sr-only"> for {p.name}</span></Link>}
-                    {(p.flag || p.option || p.publishedForecast) && <details className="fa-player-note"><summary>Player note</summary>{p.option && <p>{p.option}</p>}{p.flag && <p>{p.flag}</p>}{p.publishedForecast && <><p>October 29 forecast: {yrs(p.publishedForecast.years)}, {money(p.publishedForecast.total)}. Preserved for scoring; the table uses current projections.</p>{p.publishedForecast.flag && p.publishedForecast.flag !== p.flag && <p>Original note: {p.publishedForecast.flag}</p>}</>}</details>}
+                    {parkPlayerIds.has(p.id) && <Link className="fa-park-link" href={`/tools/park-fit?p=${p.id.slice(4)}`}>Ballpark fit<SrOnly> for {p.name}</SrOnly></Link>}
+                    {(p.flag || p.option || p.publishedForecast) && <details className="fa-player-note"><summary>Player note<SrOnly> for {p.name}</SrOnly></summary>{p.option && <p>{p.option}</p>}{p.flag && <p>{p.flag}</p>}{p.publishedForecast && <><p>October 29 forecast: {yrs(p.publishedForecast.years)}, {money(p.publishedForecast.total)}. Preserved for scoring; the table uses current projections.</p>{p.publishedForecast.flag && p.publishedForecast.flag !== p.flag && <p>Original note: {p.publishedForecast.flag}</p>}</>}</details>}
                   </th>
                   <td className="num">{fmt(p.fwar2026)}</td>
                   <td className="num"><strong>{fmt(p.war2027)}</strong></td>
@@ -194,7 +195,7 @@ export function FreeAgentTracker() {
                       </>;
                     })() : "—"}
                     {market && <details className="fa-player-note">
-                      <summary>Sources</summary>
+                      <summary>Sources<SrOnly> for {p.name}</SrOnly></summary>
                       {market.forecasts.map(f => <p key={f.label}><a href={f.url}>{f.label}</a> · {yrs(f.years)}, {marketMoney(f.total)} ({money(f.aav)} a year).</p>)}
                     </details>}
                   </td>
