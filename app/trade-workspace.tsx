@@ -14,6 +14,15 @@ import {
 } from "../lib/value-model.mjs";
 import { PlayerValueDialog } from "./player-value-dialog";
 import { ToolConnectionStatus } from "./tool-connection-status";
+import { PageSizeSelector, PaginationBar } from "./components/pagination-bar";
+import {
+  DEFAULT_PAGE_SIZE,
+  matchesPositionGroup,
+  paginateItems,
+  RANKING_POSITION_GROUPS,
+  type PageSizeOption,
+  type RankingPositionGroup,
+} from "../lib/leaderboard-pagination.mjs";
 import { PROJECTION_POSITIONS, matchesProjectionRole, matchesProjectionSearch, laterProjectionWar } from "../lib/projection-filters.mjs";
 import { compareTableValues } from "../lib/table-sort.mjs";
 import { buildTradeShareUrl, decodeTradeState, isLegacySettingsLink, resolveSharedPlayerId, restoreSharedSettings, sharedModelWarning, sharedSnapshotWarning, TRADE_SHARE_MODEL_VERSION } from "../lib/trade-share.mjs";
@@ -314,6 +323,16 @@ type ProjectionRoleFilter =
   | "two-way"
   | "C" | "1B" | "2B" | "3B" | "SS" | "LF" | "CF" | "RF" | "OF" | "DH" | "SP" | "RP";
 type ProjectionSort = "total" | "2026" | "2027" | "2028" | "later" | "change" | "name";
+type SortDirection = "ascending" | "descending";
+type RankingSort = "name" | "rank" | "team" | "control" | "surplus" | "range";
+const RANKING_SORT_LABELS: Record<RankingSort, string> = {
+  name: "Player",
+  rank: "League rank",
+  team: "Team",
+  control: "Control years",
+  surplus: "Surplus value",
+  range: "Valuation range",
+};
 type PlayoffOddsData = {
   refreshed: string;
   source: string;
@@ -548,7 +567,7 @@ const contractLabel = (player: MLBPlayer, result?: ValueResult) => {
 
 /* Implementer C: valuation view, discount presets, sensitivity, audit, export */
 const MODEL_VERSION = `dugout-value model ${TRADE_SHARE_MODEL_VERSION}`;
-const PROJECTION_PAGE = 50;
+const PICKER_DEFAULT_LIMIT = 12;
 const PENDING_FREE_AGENT_LABEL = `Pending free agent: no club control after ${BASE_YEAR}`;
 const ARB_ESTIMATE_NOTE = "Estimated by the model; error not yet published";
 const NOT_MODELED_NOTE =
@@ -1088,12 +1107,21 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
   const [rightSearch, setRightSearch] = useState("");
   const [openPicker, setOpenPicker] = useState<"left" | "right" | null>(null);
   const [pickerIndex, setPickerIndex] = useState(0);
+  const [expandedPicker, setExpandedPicker] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  });
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
   const [rankingType, setRankingType] = useState<"all" | "mlb" | "prospect">(
     "all",
   );
   const [rankingTeam, setRankingTeam] = useState("ALL");
+  const [rankingPosition, setRankingPosition] = useState<RankingPositionGroup>("ALL");
   const [rankingSearch, setRankingSearch] = useState("");
+  const [rankingSort, setRankingSort] = useState<RankingSort>("surplus");
+  const [rankingSortDirection, setRankingSortDirection] = useState<SortDirection>("descending");
+  const [rankingPage, setRankingPage] = useState(1);
+  const [rankingPageSize, setRankingPageSize] = useState<PageSizeOption>(DEFAULT_PAGE_SIZE);
   const [rankingDisplay, setRankingDisplay] = useState<"compact" | "detailed">("compact");
   const [projectionTeam, setProjectionTeam] = useState("ALL");
   const [projectionRole, setProjectionRole] =
@@ -1101,7 +1129,10 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
   const [projectionSearch, setProjectionSearch] = useState("");
   const [projectionSort, setProjectionSort] =
     useState<ProjectionSort>("total");
-  const [projectionVisible, setProjectionVisible] = useState(PROJECTION_PAGE);
+  const [projectionSortDirection, setProjectionSortDirection] =
+    useState<SortDirection>("descending");
+  const [projectionPage, setProjectionPage] = useState(1);
+  const [projectionPageSize, setProjectionPageSize] = useState<PageSizeOption>(DEFAULT_PAGE_SIZE);
   const [projectionOpen, setProjectionOpen] = useState<string | null>(null);
   const [driversOrigin, setDriversOrigin] = useState<{
     id: string;
@@ -1548,17 +1579,59 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
       .sort((a, b) => (values[b.id]?.total ?? 0) - (values[a.id]?.total ?? 0)),
     [players, values]);
   const leagueRanks = useMemo(() => new Map(leagueRankings.map((player, index) => [player.id, index + 1])), [leagueRankings]);
-  const rankingsFiltered = Boolean(rankingSearch.trim() || rankingTeam !== "ALL" || rankingType !== "all");
+  const rankingsFiltered = Boolean(
+    rankingSearch.trim() ||
+    rankingTeam !== "ALL" ||
+    rankingPosition !== "ALL" ||
+    rankingType !== "all",
+  );
   const clearRankingFilters = () => {
     setRankingSearch("");
     setRankingTeam("ALL");
+    setRankingPosition("ALL");
     setRankingType("all");
+    setRankingPage(1);
+  };
+  const sortRankingsBy = (field: RankingSort) => {
+    const defaultDirection: SortDirection =
+      field === "name" || field === "team" || field === "rank"
+        ? "ascending"
+        : "descending";
+    setRankingSortDirection((current) =>
+      rankingSort === field
+        ? current === "ascending"
+          ? "descending"
+          : "ascending"
+        : defaultDirection,
+    );
+    setRankingSort(field);
+    setRankingPage(1);
   };
   const rankedPlayers = useMemo(() => {
     const query = rankingSearch.trim().toLowerCase();
+    const controlYearsFor = (player: Player): number | null => {
+      if (player.kind !== "mlb") return null;
+      const result = values[player.id];
+      if (!result) return null;
+      return result.rows.filter(
+        (row) =>
+          !row.excluded &&
+          !row.optedOut &&
+          (result.clubControlThrough == null || row.year <= result.clubControlThrough),
+      ).length;
+    };
+    const sortValueFor = (player: Player): string | number | null => {
+      if (rankingSort === "name") return player.name;
+      if (rankingSort === "rank") return leagueRanks.get(player.id) ?? null;
+      if (rankingSort === "team") return player.team;
+      if (rankingSort === "control") return controlYearsFor(player);
+      if (rankingSort === "range") return values[player.id]?.high ?? null;
+      return values[player.id]?.total ?? null;
+    };
     return leagueRankings
       .filter((player) => rankingType === "all" || player.kind === rankingType)
       .filter((player) => rankingTeam === "ALL" || player.team === rankingTeam)
+      .filter((player) => matchesPositionGroup(player, rankingPosition))
       .filter((player) =>
         query
           ? `${player.name} ${player.team} ${teamName(player.team)} ${displayPosition(player)} ${
@@ -1572,11 +1645,56 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
               .includes(query)
           : true,
       )
-      .slice(0, rankingsFiltered ? undefined : 100);
-  }, [leagueRankings, rankingSearch, rankingTeam, rankingType, rankingsFiltered]);
+      .sort((a, b) => {
+        const primary = compareTableValues(sortValueFor(a), sortValueFor(b), rankingSortDirection);
+        if (primary !== 0) return primary;
+        return (leagueRanks.get(a.id) ?? 0) - (leagueRanks.get(b.id) ?? 0) || a.name.localeCompare(b.name);
+      });
+  }, [
+    leagueRankings,
+    leagueRanks,
+    rankingPosition,
+    rankingSearch,
+    rankingSort,
+    rankingSortDirection,
+    rankingTeam,
+    rankingType,
+    values,
+  ]);
+  const paginatedRankings = useMemo(
+    () => paginateItems(rankedPlayers, rankingPage, rankingPageSize),
+    [rankedPlayers, rankingPage, rankingPageSize],
+  );
+  const totalProjectedPoolCount = useMemo(
+    () =>
+      Object.values(players).filter(
+        (player): player is MLBPlayer =>
+          player.kind === "mlb" &&
+          !player.custom &&
+          player.threeYearProjection?.length === PROJECTION_YEARS.length,
+      ).length,
+    [players],
+  );
+  const sortProjectionsBy = (field: ProjectionSort) => {
+    if (field === "later" && settings.projectionSource !== "dv") return;
+    const defaultDirection: SortDirection = field === "name" ? "ascending" : "descending";
+    setProjectionSortDirection((current) =>
+      projectionSort === field
+        ? current === "ascending"
+          ? "descending"
+          : "ascending"
+        : defaultDirection,
+    );
+    setProjectionSort(field);
+    setProjectionPage(1);
+  };
+  const effectiveProjectionSort: ProjectionSort =
+    projectionSort === "later" && settings.projectionSource !== "dv"
+      ? "total"
+      : projectionSort;
   const projectedPlayers = useMemo(() => {
     const query = projectionSearch.trim().toLowerCase();
-    const sort = projectionSort === "later" && settings.projectionSource !== "dv" ? "total" : projectionSort;
+    const sort = effectiveProjectionSort;
     return Object.values(players)
       .filter(
         (player): player is MLBPlayer =>
@@ -1636,25 +1754,38 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
         return { player, seasons, total, change, dv, editedYears, laterWar };
       })
       .sort((left, right) => {
-        if (sort === "name")
-          return left.player.name.localeCompare(right.player.name);
-        if (sort === "later") return compareTableValues(left.laterWar, right.laterWar) || left.player.name.localeCompare(right.player.name);
-        if (sort === "change") return right.change - left.change;
-        if (sort === "total") return right.total - left.total;
-        const year = Number(sort);
+        const valueFor = (entry: {
+          player: MLBPlayer;
+          seasons: Record<number, ThreeYearProjectionSeason>;
+          total: number;
+          change: number;
+          laterWar: number | null;
+        }): string | number | null => {
+          if (sort === "name") return entry.player.name;
+          if (sort === "later") return entry.laterWar;
+          if (sort === "change") return entry.change;
+          if (sort === "total") return entry.total;
+          const year = Number(sort);
+          return entry.seasons[year]?.war ?? null;
+        };
         return (
-          Number(right.seasons[year]?.war ?? 0) -
-          Number(left.seasons[year]?.war ?? 0)
+          compareTableValues(valueFor(left), valueFor(right), projectionSortDirection) ||
+          left.player.name.localeCompare(right.player.name)
         );
       });
   }, [
+    effectiveProjectionSort,
     players,
     projectionRole,
     projectionSearch,
-    projectionSort,
+    projectionSortDirection,
     projectionTeam,
     settings.projectionSource,
   ]);
+  const paginatedProjections = useMemo(
+    () => paginateItems(projectedPlayers, projectionPage, projectionPageSize),
+    [projectedPlayers, projectionPage, projectionPageSize],
+  );
   const allYears = Array.from(
     new Set(
       [...leftIds, ...rightIds].flatMap(
@@ -2166,7 +2297,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
     const cash = side === "left" ? leftCash : rightCash;
     const setCash = side === "left" ? setLeftCash : setRightCash;
     const query = search.trim().toLowerCase();
-    const matches = available
+    const allMatches = available
       .filter((player) =>
         query
           ? `${player.name} ${displayPosition(player)} ${
@@ -2178,13 +2309,15 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
               .includes(query)
           : true,
       )
-      .sort((a, b) => (values[b.id]?.total ?? 0) - (values[a.id]?.total ?? 0))
-      .slice(0, 12);
+      .sort((a, b) => (values[b.id]?.total ?? 0) - (values[a.id]?.total ?? 0));
+    const isExpanded = expandedPicker[side];
+    const matches = isExpanded ? allMatches : allMatches.slice(0, PICKER_DEFAULT_LIMIT);
     const choosePlayer = (player: Player) => {
       addPlayer(side, player.id);
       setSearch("");
       setOpenPicker(null);
       setPickerIndex(0);
+      setExpandedPicker((current) => ({ ...current, [side]: false }));
     };
     return (
       <section className={`trade-side ${side}-side`}>
@@ -2264,7 +2397,11 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 role="listbox"
               >
                 <span className="picker-heading">
-                  {query ? "Search results" : "Top suggestions · type to search all"}
+                  {query
+                    ? `Search results (${matches.length} of ${allMatches.length})`
+                    : isExpanded
+                      ? `Full ${teamName(team)} roster (${allMatches.length} players)`
+                      : `Top ${matches.length} of ${allMatches.length} · search or browse full roster`}
                 </span>
                 {matches.length ? (
                   matches.map((player, index) => (
@@ -2295,6 +2432,25 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   ))
                 ) : (
                   <p>No matching players in this organization.</p>
+                )}
+                {allMatches.length > PICKER_DEFAULT_LIMIT && (
+                  <div className="picker-expand-row">
+                    <button
+                      type="button"
+                      className="picker-expand-toggle"
+                      aria-expanded={isExpanded}
+                      onPointerDown={(event) => event.preventDefault()}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        setExpandedPicker((current) => ({ ...current, [side]: !current[side] }));
+                        setPickerIndex(0);
+                      }}
+                    >
+                      {isExpanded
+                        ? `Show top ${PICKER_DEFAULT_LIMIT}`
+                        : `Browse full roster (${allMatches.length} players)`}
+                    </button>
+                  </div>
                 )}
               </div>
             )}
@@ -2348,12 +2504,14 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
       <span>Projections</span>
       <select
         value={settings.projectionSource}
-        onChange={(event) =>
+        onChange={(event) => {
           setSettings({
             ...settings,
             projectionSource: event.target.value as ProjectionSource,
-          })
-        }
+          });
+          setRankingPage(1);
+          setProjectionPage(1);
+        }}
       >
         <option value="dv">Dugout Value</option>
         <option value="zips">ZiPS</option>
@@ -4186,7 +4344,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   value={projectionSearch}
                   onChange={(event) => {
                     setProjectionSearch(event.target.value);
-                    setProjectionVisible(PROJECTION_PAGE);
+                    setProjectionPage(1);
                   }}
                   placeholder="Name, team, or position…"
                 />
@@ -4197,7 +4355,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   value={projectionTeam}
                   onChange={(event) => {
                     setProjectionTeam(event.target.value);
-                    setProjectionVisible(PROJECTION_PAGE);
+                    setProjectionPage(1);
                   }}
                 >
                   <option value="ALL">All teams</option>
@@ -4216,7 +4374,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     setProjectionRole(
                       event.target.value as ProjectionRoleFilter,
                     );
-                    setProjectionVisible(PROJECTION_PAGE);
+                    setProjectionPage(1);
                   }}
                 >
                   <option value="all">All positions</option>
@@ -4233,10 +4391,12 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
               <label>
                 <span>Sort by</span>
                 <select
-                  value={projectionSort === "later" && settings.projectionSource !== "dv" ? "total" : projectionSort}
+                  value={effectiveProjectionSort}
                   onChange={(event) => {
-                    setProjectionSort(event.target.value as ProjectionSort);
-                    setProjectionVisible(PROJECTION_PAGE);
+                    const nextSort = event.target.value as ProjectionSort;
+                    setProjectionSort(nextSort);
+                    setProjectionSortDirection(nextSort === "name" ? "ascending" : "descending");
+                    setProjectionPage(1);
                   }}
                 >
                   <option value="total">{SEASON_COMPLETE ? "2027–28 total" : "2026–28 total"}</option>
@@ -4316,27 +4476,72 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
             </div>
             </details>
             <div className="projection-results-bar">
-              <p role="status"><strong>{projectedPlayers.length.toLocaleString("en-US")} {projectedPlayers.length === 1 ? "player" : "players"}</strong> · {settings.projectionSource === "dv" ? "Dugout Value" : "ZiPS"} forecasts</p>
+              <p role="status">
+                <strong>
+                  {paginatedProjections.totalItems > 0
+                    ? `Showing ${paginatedProjections.startRow.toLocaleString("en-US")}–${paginatedProjections.endRow.toLocaleString("en-US")} of ${paginatedProjections.totalItems.toLocaleString("en-US")} ${paginatedProjections.totalItems === 1 ? "player" : "players"}`
+                    : "0 players"}
+                </strong>
+                {" · "}
+                {settings.projectionSource === "dv" ? "Dugout Value" : "ZiPS"} forecasts
+              </p>
               {(projectionSearch || projectionTeam !== "ALL" || projectionRole !== "all") && (
                 <button type="button" onClick={() => {
-                  setProjectionSearch(""); setProjectionTeam("ALL"); setProjectionRole("all"); setProjectionVisible(PROJECTION_PAGE);
+                  setProjectionSearch("");
+                  setProjectionTeam("ALL");
+                  setProjectionRole("all");
+                  setProjectionPage(1);
                 }}>Clear filters</button>
               )}
-              <span>Scroll sideways for later years and source comparisons.</span>
+              <div className="results-bar-controls">
+                <PageSizeSelector
+                  pageSize={projectionPageSize}
+                  onChange={(size) => {
+                    setProjectionPageSize(size);
+                    setProjectionPage(1);
+                  }}
+                  label="Projections per page"
+                />
+              </div>
+              <span className="results-scroll-note">Scroll sideways for later years and source comparisons.</span>
             </div>
             <div className="three-year-table-wrap" tabIndex={0} aria-label={`Scrollable ${PROJECTION_YEAR_RANGE} projection table`}>
               <div className={`three-year-table${SEASON_COMPLETE ? " future-only" : ""}`}>
-                <div className="three-year-row three-year-head">
-                  <span>Player</span>
-                  {!SEASON_COMPLETE && <span>2026 RoS</span>}
-                  <span>2027</span>
-                  <span>2028</span>
-                  <span>{SEASON_COMPLETE ? "2027–28" : "2026–28"}</span>
-                  <span>2029–31</span>
-                  <span>{settings.projectionSource === "dv" ? "Compared with ZiPS*" : "Model adjustment*"}</span>
+                <div className="three-year-row three-year-head" role="row">
+                  {([
+                    { field: "name" as const, label: "Player", disabled: false },
+                    ...(!SEASON_COMPLETE ? [{ field: "2026" as const, label: "2026 RoS", disabled: false }] : []),
+                    { field: "2027" as const, label: "2027", disabled: false },
+                    { field: "2028" as const, label: "2028", disabled: false },
+                    { field: "total" as const, label: SEASON_COMPLETE ? "2027–28" : "2026–28", disabled: false },
+                    { field: "later" as const, label: "2029–31", disabled: settings.projectionSource !== "dv" },
+                    { field: "change" as const, label: settings.projectionSource === "dv" ? "Compared with ZiPS*" : "Model adjustment*", disabled: false },
+                  ]).map(({ field, label, disabled }) => {
+                    const active = effectiveProjectionSort === field;
+                    return (
+                      <div
+                        key={field}
+                        role="columnheader"
+                        aria-sort={disabled ? undefined : active ? projectionSortDirection : "none"}
+                      >
+                        <button
+                          type="button"
+                          className={`sort-header-button${active ? " is-active" : ""}`}
+                          disabled={disabled}
+                          aria-label={`Sort by ${label}`}
+                          onClick={() => sortProjectionsBy(field)}
+                        >
+                          <span>{label}</span>
+                          <span className="sort-indicator" aria-hidden="true">
+                            {active ? (projectionSortDirection === "ascending" ? "↑" : "↓") : "↕"}
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  })}
                   <span />
                 </div>
-                {projectedPlayers.slice(0, projectionVisible).map(
+                {paginatedProjections.items.map(
                   ({ player, seasons, total, change, dv, editedYears, laterWar }) => (
                     <article className="three-year-row" key={player.id}>
                       <div className="projection-player">
@@ -4488,24 +4693,31 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
               adjustments where available; a small number use Steamer fallbacks.
               These are not a live feed from FanGraphs.
             </p>
-            {projectedPlayers.length > 0 && (
-              <div className="show-more-row">
-                <p role="status">
-                  {projectedPlayers.length > projectionVisible
-                    ? `Showing ${projectionVisible} of ${projectedPlayers.length.toLocaleString("en-US")} players`
-                    : `Showing all ${projectedPlayers.length.toLocaleString("en-US")} ${projectedPlayers.length === 1 ? "player" : "players"}`}
-                </p>
-                {projectedPlayers.length > projectionVisible && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setProjectionVisible((count) => count + PROJECTION_PAGE)
-                    }
-                  >
-                    Show {Math.min(PROJECTION_PAGE, projectedPlayers.length - projectionVisible)} more
-                  </button>
-                )}
-              </div>
+            {paginatedProjections.totalItems > 0 && (
+              <PaginationBar
+                currentPage={paginatedProjections.currentPage}
+                totalPages={paginatedProjections.totalPages}
+                onPageChange={(page) => setProjectionPage(page)}
+                ariaLabel="Player projections pagination"
+                rightSlot={
+                  <>
+                    Browse full pool:{" "}
+                    <Link
+                      href="/tools/rankings"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        goToTab("rankings");
+                      }}
+                    >
+                      Value rankings ({leagueRankings.length.toLocaleString("en-US")})
+                    </Link>
+                    {" · "}
+                    <Link href="/players">
+                      All players ({database.players.length.toLocaleString("en-US")})
+                    </Link>
+                  </>
+                }
+              />
             )}
           </section>
         ) : (
@@ -4518,15 +4730,37 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 <span>Find a player</span>
                 <input
                   value={rankingSearch}
-                  onChange={(event) => setRankingSearch(event.target.value)}
+                  onChange={(event) => {
+                    setRankingSearch(event.target.value);
+                    setRankingPage(1);
+                  }}
                   placeholder="Name, position, or FV…"
                 />
+              </label>
+              <label>
+                <span>Position</span>
+                <select
+                  value={rankingPosition}
+                  onChange={(event) => {
+                    setRankingPosition(event.target.value as RankingPositionGroup);
+                    setRankingPage(1);
+                  }}
+                >
+                  {RANKING_POSITION_GROUPS.map((group) => (
+                    <option value={group} key={group}>
+                      {group === "ALL" ? "All positions" : group}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label>
                 <span>Organization</span>
                 <select
                   value={rankingTeam}
-                  onChange={(event) => setRankingTeam(event.target.value)}
+                  onChange={(event) => {
+                    setRankingTeam(event.target.value);
+                    setRankingPage(1);
+                  }}
                 >
                   <option value="ALL">All organizations</option>
                   {database.teams.map((team) => (
@@ -4546,7 +4780,10 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                       key={type}
                       className={rankingType === type ? "is-active" : ""}
                       aria-pressed={rankingType === type}
-                      onClick={() => setRankingType(type)}
+                      onClick={() => {
+                        setRankingType(type);
+                        setRankingPage(1);
+                      }}
                     >
                       {type === "all"
                         ? "All"
@@ -4583,28 +4820,152 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 </Link>
             </details>
             <div className="ranking-results-bar">
-              <p role="status">{rankingsFiltered ? `${rankedPlayers.length.toLocaleString("en-US")} matching ${rankedPlayers.length === 1 ? "player" : "players"}` : "Top 100 shown by default. Search all players."} <span>Ranks are league-wide.</span></p>
+              <p role="status">
+                <strong>
+                  {paginatedRankings.totalItems > 0
+                    ? `Showing ${paginatedRankings.startRow.toLocaleString("en-US")}–${paginatedRankings.endRow.toLocaleString("en-US")} of ${paginatedRankings.totalItems.toLocaleString("en-US")} ${paginatedRankings.totalItems === 1 ? "player" : "players"}`
+                    : "0 matching players"}
+                </strong>{" "}
+                <span>
+                  · Sorted by {RANKING_SORT_LABELS[rankingSort]} (
+                  {rankingSort === "name" || rankingSort === "team"
+                    ? rankingSortDirection === "ascending"
+                      ? "A to Z"
+                      : "Z to A"
+                    : rankingSortDirection === "ascending"
+                      ? "low to high"
+                      : "high to low"}
+                  ) · Ranks are league-wide.
+                </span>
+              </p>
               {rankingsFiltered && <button type="button" onClick={clearRankingFilters}>Clear filters</button>}
-              <div className="ranking-display" role="group" aria-label="Ranking display">
-                {(["compact", "detailed"] as const).map((display) => <button key={display} type="button" aria-pressed={rankingDisplay === display} onClick={() => setRankingDisplay(display)}>{display === "compact" ? "Compact" : "Detailed"}</button>)}
+              <div className="results-bar-controls">
+                <PageSizeSelector
+                  pageSize={rankingPageSize}
+                  onChange={(size) => {
+                    setRankingPageSize(size);
+                    setRankingPage(1);
+                  }}
+                  label="Rankings per page"
+                />
+                <div className="ranking-display" role="group" aria-label="Ranking display">
+                  {(["compact", "detailed"] as const).map((display) => <button key={display} type="button" aria-pressed={rankingDisplay === display} onClick={() => setRankingDisplay(display)}>{display === "compact" ? "Compact" : "Detailed"}</button>)}
+                </div>
               </div>
             </div>
             <p className="table-scroll-hint" id="ranking-scroll-hint">Scroll sideways for all columns. Player names stay visible.</p>
             <div className="ranking-list" tabIndex={0} aria-label="Scrollable player value rankings" aria-describedby="ranking-scroll-hint">
               <table className={`rankings-table ${rankingDisplay}`}>
-                <caption>{rankingsFiltered ? `${rankedPlayers.length} matching ${rankedPlayers.length === 1 ? "player" : "players"}` : "Top 100 players"} by surplus value, highest first. League-wide ranks before filters.</caption>
+                <caption>
+                  {`Showing ${paginatedRankings.startRow} to ${paginatedRankings.endRow} of ${paginatedRankings.totalItems} players sorted by ${RANKING_SORT_LABELS[rankingSort]}. League-wide ranks before filters.`}
+                </caption>
                 <thead><tr>
-                  <th scope="col" className="ranking-name-column">Player</th>
-                  <th scope="col">League rank</th>
-                  <th scope="col">Team</th>
-                  <th scope="col">Control years</th>
+                  <th
+                    scope="col"
+                    className="ranking-name-column"
+                    aria-sort={rankingSort === "name" ? rankingSortDirection : "none"}
+                  >
+                    <button
+                      type="button"
+                      className={`sort-header-button${rankingSort === "name" ? " is-active" : ""}`}
+                      aria-label="Sort by Player"
+                      onClick={() => sortRankingsBy("name")}
+                    >
+                      <span>Player</span>
+                      <span className="sort-indicator" aria-hidden="true">
+                        {rankingSort === "name" ? (rankingSortDirection === "ascending" ? "↑" : "↓") : "↕"}
+                      </span>
+                    </button>
+                  </th>
+                  <th
+                    scope="col"
+                    className="num"
+                    aria-sort={rankingSort === "rank" ? rankingSortDirection : "none"}
+                  >
+                    <button
+                      type="button"
+                      className={`sort-header-button is-numeric${rankingSort === "rank" ? " is-active" : ""}`}
+                      aria-label="Sort by League rank"
+                      onClick={() => sortRankingsBy("rank")}
+                    >
+                      <span>League rank</span>
+                      <span className="sort-indicator" aria-hidden="true">
+                        {rankingSort === "rank" ? (rankingSortDirection === "ascending" ? "↑" : "↓") : "↕"}
+                      </span>
+                    </button>
+                  </th>
+                  <th
+                    scope="col"
+                    aria-sort={rankingSort === "team" ? rankingSortDirection : "none"}
+                  >
+                    <button
+                      type="button"
+                      className={`sort-header-button${rankingSort === "team" ? " is-active" : ""}`}
+                      aria-label="Sort by Team"
+                      onClick={() => sortRankingsBy("team")}
+                    >
+                      <span>Team</span>
+                      <span className="sort-indicator" aria-hidden="true">
+                        {rankingSort === "team" ? (rankingSortDirection === "ascending" ? "↑" : "↓") : "↕"}
+                      </span>
+                    </button>
+                  </th>
+                  <th
+                    scope="col"
+                    className="num"
+                    aria-sort={rankingSort === "control" ? rankingSortDirection : "none"}
+                  >
+                    <button
+                      type="button"
+                      className={`sort-header-button is-numeric${rankingSort === "control" ? " is-active" : ""}`}
+                      aria-label="Sort by Control years"
+                      onClick={() => sortRankingsBy("control")}
+                    >
+                      <span>Control years</span>
+                      <span className="sort-indicator" aria-hidden="true">
+                        {rankingSort === "control" ? (rankingSortDirection === "ascending" ? "↑" : "↓") : "↕"}
+                      </span>
+                    </button>
+                  </th>
                   {rankingDisplay === "detailed" && <th scope="col">Type</th>}
-                  <th scope="col" className="num">Surplus value</th>
-                  <th scope="col" className="num">Valuation range</th>
-                  <th scope="col">Details</th>
+                  <th
+                    scope="col"
+                    className="num"
+                    aria-sort={rankingSort === "surplus" ? rankingSortDirection : "none"}
+                  >
+                    <button
+                      type="button"
+                      className={`sort-header-button is-numeric${rankingSort === "surplus" ? " is-active" : ""}`}
+                      aria-label="Sort by Surplus value"
+                      onClick={() => sortRankingsBy("surplus")}
+                    >
+                      <span>Surplus value</span>
+                      <span className="sort-indicator" aria-hidden="true">
+                        {rankingSort === "surplus" ? (rankingSortDirection === "ascending" ? "↑" : "↓") : "↕"}
+                      </span>
+                    </button>
+                  </th>
+                  <th
+                    scope="col"
+                    className="num"
+                    aria-sort={rankingSort === "range" ? rankingSortDirection : "none"}
+                  >
+                    <button
+                      type="button"
+                      className={`sort-header-button is-numeric${rankingSort === "range" ? " is-active" : ""}`}
+                      aria-label="Sort by Valuation range"
+                      onClick={() => sortRankingsBy("range")}
+                    >
+                      <span>Valuation range</span>
+                      <span className="sort-indicator" aria-hidden="true">
+                        {rankingSort === "range" ? (rankingSortDirection === "ascending" ? "↑" : "↓") : "↕"}
+                      </span>
+                    </button>
+                  </th>
+                  <th scope="col" className="num">Details</th>
                 </tr></thead>
                 <tbody>
-              {rankedPlayers.map((player) => {
+              {paginatedRankings.items.map((player) => {
                 const result = values[player.id];
                 const basisLabel = valuationBasisLabel(result);
                 const extrapolatedShare = result?.extrapolatedShare ?? 0;
@@ -4669,7 +5030,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     </th>
                     <td className="num" title="League-wide rank">{leagueRanks.get(player.id)}</td>
                     <td><abbr title={teamName(player.team)}>{player.team}</abbr></td>
-                    <td>{player.kind === "mlb" ? result.rows.filter((row) => !row.excluded && !row.optedOut && (result.clubControlThrough == null || row.year <= result.clubControlThrough)).length : `Prospect · ETA ${player.eta}`}</td>
+                    <td className="num">{player.kind === "mlb" ? result.rows.filter((row) => !row.excluded && !row.optedOut && (result.clubControlThrough == null || row.year <= result.clubControlThrough)).length : `Prospect · ETA ${player.eta}`}</td>
                     {rankingDisplay === "detailed" && <td><span className={`type-pill ${player.kind}`}>
                       {player.kind === "prospect" ? `${player.fv} FV` : "MLB"}
                     </span></td>}
@@ -4679,7 +5040,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     <td className="num ranking-range">
                       {rangeText(result?.low ?? 0, result?.high ?? 0)}
                     </td>
-                    <td><button
+                    <td className="num"><button
                       type="button"
                       aria-haspopup="dialog"
                       aria-label={`Why this value for ${player.name}`}
@@ -4693,6 +5054,32 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 </tbody>
               </table>
             </div>
+            {paginatedRankings.totalItems > 0 && (
+              <PaginationBar
+                currentPage={paginatedRankings.currentPage}
+                totalPages={paginatedRankings.totalPages}
+                onPageChange={(page) => setRankingPage(page)}
+                ariaLabel="Value rankings pagination"
+                rightSlot={
+                  <>
+                    Browse full pool:{" "}
+                    <Link
+                      href="/tools/projections"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        goToTab("projections");
+                      }}
+                    >
+                      Player projections ({totalProjectedPoolCount.toLocaleString("en-US")})
+                    </Link>
+                    {" · "}
+                    <Link href="/players">
+                      All players ({database.players.length.toLocaleString("en-US")})
+                    </Link>
+                  </>
+                }
+              />
+            )}
             {!rankedPlayers.length && <div className="ranking-empty"><p>No players match those filters.</p><button type="button" onClick={clearRankingFilters}>Clear filters</button></div>}
           </section>
         )}

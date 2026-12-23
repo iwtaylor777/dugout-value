@@ -59,8 +59,7 @@ export function getAllTeams(): TeamSummary[] {
         return { id: p.id, name: p.name, pos: p.position || p.depthPosition || "—", war2027: s27?.war ?? 0 };
       })
       .filter((p) => p.war2027 > 0)
-      .sort((a, b) => b.war2027 - a.war2027)
-      .slice(0, 8);
+      .sort((a, b) => b.war2027 - a.war2027);
 
     const topSurplusAssets = teamDbPlayers
       .map((p) => {
@@ -74,8 +73,7 @@ export function getAllTeams(): TeamSummary[] {
           kind: p.kind,
         };
       })
-      .sort((a, b) => b.surplus - a.surplus)
-      .slice(0, 8);
+      .sort((a, b) => b.surplus - a.surplus);
 
     return {
       abbr,

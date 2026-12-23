@@ -4,6 +4,8 @@ import { matchesTradeChoice } from "../../../lib/gm-trade-search.mjs";
 
 type Choice = { pid: string; name: string; position: string; unavailable: string; contract?: string; war?: number; salary?: number; control?: number | null };
 
+const DEFAULT_MATCH_LIMIT = 10;
+
 export function TradePlayerSearch({ label, query, onQuery, choices, onAdd }: {
   label: string; query: string; onQuery: (query: string) => void;
   choices: Choice[]; onAdd: (pid: string) => void;
@@ -13,11 +15,12 @@ export function TradePlayerSearch({ label, query, onQuery, choices, onAdd }: {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [sort, setSort] = useState("war");
+  const [showAll, setShowAll] = useState(false);
   const matches = choices.filter(choice => matchesTradeChoice(choice, query)).sort((a,b) => (sort === "war" ? (b.war ?? 0) - (a.war ?? 0) : sort === "salary" ? (b.salary ?? 0) - (a.salary ?? 0) : sort === "control" ? (b.control ?? 0) - (a.control ?? 0) : 0) || a.name.localeCompare(b.name));
-  const shown = matches.slice(0, 10);
+  const shown = showAll ? matches : matches.slice(0, DEFAULT_MATCH_LIMIT);
   const add = (choice: Choice) => {
     if (choice.unavailable) return;
-    onAdd(choice.pid); onQuery(""); setOpen(false); setActive(-1); input.current?.focus();
+    onAdd(choice.pid); onQuery(""); setOpen(false); setActive(-1); setShowAll(false); input.current?.focus();
   };
   return <div className="gm-player-search" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false); }}>
     <label className="gm-field"><span>Browse order</span><select aria-label={`${label} sort`} value={sort} onChange={e => { setSort(e.target.value); setOpen(true); setActive(-1); }}><option value="war">Projected 2027 WAR</option><option value="salary">2027 budget charge</option><option value="control">Latest control year</option><option value="name">Name</option></select></label>
@@ -25,7 +28,7 @@ export function TradePlayerSearch({ label, query, onQuery, choices, onAdd }: {
       <input ref={input} id={id} role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={`${id}-options`} aria-activedescendant={open && active >= 0 && shown[active] ? `${id}-${shown[active].pid}` : undefined}
         autoComplete="off" placeholder="Name, position, prospect, or FV…" value={query}
         onFocus={() => { setOpen(true); setActive(-1); }}
-        onChange={e => { onQuery(e.target.value); setOpen(true); setActive(-1); }}
+        onChange={e => { onQuery(e.target.value); setOpen(true); setActive(-1); setShowAll(false); }}
         onKeyDown={e => {
           if (e.key === "Escape") { setOpen(false); setActive(-1); return; }
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -48,7 +51,24 @@ export function TradePlayerSearch({ label, query, onQuery, choices, onAdd }: {
           <strong>{choice.name}</strong><span>{choice.position}{choice.unavailable ? ` · ${choice.unavailable}` : ""}</span>{choice.war != null && <span>{choice.war.toFixed(1)} projected WAR in 2027{choice.control ? ` · control through ${choice.control}` : ""}</span>}{choice.contract && <span>{choice.contract}</span>}
         </li>)}
       </ul>
-      <p role="status">{!matches.length ? "No matching players on this roster." : matches.length > shown.length ? `Showing ${shown.length} of ${matches.length}. Keep typing to narrow the list.` : `${matches.length} ${matches.length === 1 ? "match" : "matches"}. Select a player to add him.`}</p>
+      <div className="gm-search-footer">
+        <p role="status">{!matches.length ? "No matching players on this roster." : matches.length > shown.length ? `Showing ${shown.length} of ${matches.length}.` : `${matches.length} ${matches.length === 1 ? "match" : "matches"}. Select a player to add him.`}</p>
+        {matches.length > DEFAULT_MATCH_LIMIT && (
+          <button
+            type="button"
+            className="gm-search-expand"
+            aria-expanded={showAll}
+            onMouseDown={e => e.preventDefault()}
+            onPointerDown={e => e.preventDefault()}
+            onClick={() => {
+              setShowAll(current => !current);
+              setActive(-1);
+            }}
+          >
+            {showAll ? `Show top ${DEFAULT_MATCH_LIMIT}` : `Browse all ${matches.length} players`}
+          </button>
+        )}
+      </div>
     </div>}
   </div>;
 }

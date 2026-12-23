@@ -5,12 +5,12 @@ import { breadcrumbJsonLd, metaDescription, pageMetadata, webPageJsonLd } from "
 import { JsonLd } from "../../json-ld";
 import { Publication } from "../../site-shell";
 import { getProfile, modelContext, money, percent, profiles, sotoOptionValues } from "../profiles";
-import { getDirectoryPlayerBySlug, getPlayerDirectory } from "../directory";
+import { getDirectoryPlayerBySlug, getPrerenderedPlayerDirectory } from "../directory";
 import { getTeamSlugByAbbr } from "../../teams/team-data";
 
 export function generateStaticParams() {
   const caseStudyParams = profiles.map((profile) => ({ id: profile.id }));
-  const directoryParams = getPlayerDirectory().map((p) => ({ id: p.slug }));
+  const directoryParams = getPrerenderedPlayerDirectory().map((p) => ({ id: p.slug }));
   return [...caseStudyParams, ...directoryParams];
 }
 

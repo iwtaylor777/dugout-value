@@ -6,6 +6,7 @@ import { breadcrumbJsonLd, metaDescription, pageMetadata, webPageJsonLd } from "
 import { JsonLd } from "../../json-ld";
 import { getAllTeams, getTeamBySlug, teamDataMeta } from "../team-data";
 import { getPlayerSlugById } from "../../players/directory";
+import { TeamSurplusTable, TeamWarTable } from "../team-roster-tables";
 
 const money = (v: number) => `${v < 0 ? "−" : ""}$${Math.abs(v) >= 100 ? Math.abs(v).toFixed(0) : Math.abs(v).toFixed(1)}M`;
 
@@ -89,63 +90,23 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
           </ul>
 
           <h2>Top projected 2027 contributors</h2>
-          <div className="article-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Player</th>
-                  <th scope="col">Pos</th>
-                  <th scope="col" className="num">2027 projected WAR</th>
-                </tr>
-              </thead>
-              <tbody>
-                {team.topWarPlayers.map((p) => {
-                  const playerSlug = getPlayerSlugById(p.id);
-                  return (
-                    <tr key={p.id}>
-                      <th scope="row">
-                        {playerSlug ? <Link href={`/players/${playerSlug}`}>{p.name}</Link> : p.name}
-                      </th>
-                      <td>{p.pos}</td>
-                      <td className="num"><strong>{p.war2027.toFixed(1)}</strong></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <TeamWarTable
+            rows={team.topWarPlayers.map((p) => ({
+              ...p,
+              playerSlug: getPlayerSlugById(p.id),
+            }))}
+          />
 
           <h2>Top trade-value assets (2027 onward)</h2>
           <p>
             Estimated surplus value compares projected production value against remaining salary commitments under Dugout Value’s default model settings.
           </p>
-          <div className="article-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Player</th>
-                  <th scope="col">Role / Pos</th>
-                  <th scope="col" className="num">Control through</th>
-                  <th scope="col" className="num">Est. surplus value</th>
-                </tr>
-              </thead>
-              <tbody>
-                {team.topSurplusAssets.map((p) => {
-                  const playerSlug = getPlayerSlugById(p.id);
-                  return (
-                    <tr key={p.id}>
-                      <th scope="row">
-                        {playerSlug ? <Link href={`/players/${playerSlug}`}>{p.name}</Link> : p.name}
-                      </th>
-                      <td>{p.pos}</td>
-                      <td className="num">{p.controlThrough ?? "—"}</td>
-                      <td className="num"><strong>{money(p.surplus)}</strong></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <TeamSurplusTable
+            rows={team.topSurplusAssets.map((p) => ({
+              ...p,
+              playerSlug: getPlayerSlugById(p.id),
+            }))}
+          />
 
           <h2>{team.division} projected standings</h2>
           <div className="article-table-wrap">

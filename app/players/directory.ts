@@ -49,6 +49,7 @@ const toSlug = (name: string) =>
     .replace(/^-|-$/g, "");
 
 let cachedDirectory: DirectoryPlayer[] | null = null;
+let cachedPrerendered: DirectoryPlayer[] | null = null;
 let cachedSlugById: Map<string, string> | null = null;
 
 export function getPlayerDirectory(): DirectoryPlayer[] {
@@ -63,45 +64,19 @@ export function getPlayerDirectory(): DirectoryPlayer[] {
     return { p, est, s27, s28 };
   });
 
-  // Select top 110 by surplus value / 2027 WAR plus top 50 free agents, deduplicated, capped at 150.
-  const pickedIds = new Set<string>();
-  const picked: typeof valued = [];
-
-  const bySurplus = [...valued].sort((a, b) => (b.est.total ?? 0) - (a.est.total ?? 0));
-  for (const item of bySurplus) {
-    if (picked.length >= 90) break;
-    if (!pickedIds.has(item.p.id)) {
-      pickedIds.add(item.p.id);
-      picked.push(item);
-    }
-  }
-
-  const byWar = [...valued].sort((a, b) => (b.s27 ?? 0) - (a.s27 ?? 0));
-  for (const item of byWar) {
-    if (picked.length >= 120) break;
-    if (!pickedIds.has(item.p.id)) {
-      pickedIds.add(item.p.id);
-      picked.push(item);
-    }
-  }
-
-  const topFAs = [...(faTracker.players as FaEntry[])]
-    .sort((a, b) => (b.total ?? 0) - (a.total ?? 0))
-    .slice(0, 45);
-  for (const fa of topFAs) {
-    if (picked.length >= 150) break;
-    if (pickedIds.has(fa.id)) continue;
-    const match = valued.find((v) => v.p.id === fa.id);
-    if (match) {
-      pickedIds.add(match.p.id);
-      picked.push(match);
-    }
-  }
+  // Sort the full 2,636-player pool by estimated surplus value descending so top
+  // players keep clean base slugs and any duplicate names disambiguate cleanly.
+  const ordered = [...valued].sort(
+    (a, b) =>
+      (b.est.total ?? 0) - (a.est.total ?? 0) ||
+      (b.s27 ?? -99) - (a.s27 ?? -99) ||
+      a.p.name.localeCompare(b.p.name),
+  );
 
   const usedSlugs = new Set<string>();
   const slugById = new Map<string, string>();
 
-  const directory: DirectoryPlayer[] = picked.map(({ p, est, s27, s28 }) => {
+  const directory: DirectoryPlayer[] = ordered.map(({ p, est, s27, s28 }) => {
     const base = toSlug(p.name);
     let slug = base;
     if (usedSlugs.has(slug)) {
@@ -145,9 +120,46 @@ export function getPlayerDirectory(): DirectoryPlayer[] {
     };
   });
 
+  // Select top 150 players + free agents for static pre-rendering & sitemap
+  // while keeping all 2,636 slugs dynamically resolvable on demand.
+  const dirById = new Map(directory.map((entry) => [entry.id, entry]));
+  const pickedIds = new Set<string>();
+  const prerendered: DirectoryPlayer[] = [];
+  for (const item of directory) {
+    if (prerendered.length >= 90) break;
+    pickedIds.add(item.id);
+    prerendered.push(item);
+  }
+  const byWar = [...directory].sort((a, b) => (b.war2027 ?? -99) - (a.war2027 ?? -99));
+  for (const item of byWar) {
+    if (prerendered.length >= 120) break;
+    if (!pickedIds.has(item.id)) {
+      pickedIds.add(item.id);
+      prerendered.push(item);
+    }
+  }
+  const topFAs = [...(faTracker.players as FaEntry[])]
+    .sort((a, b) => (b.total ?? 0) - (a.total ?? 0))
+    .slice(0, 45);
+  for (const fa of topFAs) {
+    if (prerendered.length >= 150) break;
+    if (pickedIds.has(fa.id)) continue;
+    const match = dirById.get(fa.id);
+    if (match) {
+      pickedIds.add(match.id);
+      prerendered.push(match);
+    }
+  }
+
   cachedDirectory = directory;
+  cachedPrerendered = prerendered;
   cachedSlugById = slugById;
   return directory;
+}
+
+export function getPrerenderedPlayerDirectory(): DirectoryPlayer[] {
+  if (!cachedPrerendered) getPlayerDirectory();
+  return cachedPrerendered ?? [];
 }
 
 export function getDirectoryPlayerBySlug(slug: string): DirectoryPlayer | null {

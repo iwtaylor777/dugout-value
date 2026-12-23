@@ -168,7 +168,10 @@
 .gm-search-popover li[aria-selected="true"] { background: #e6eddf; outline: 1px solid #a9b9a9; }
 .gm-search-popover li[aria-disabled="true"] { color: #77766c; cursor: not-allowed; }
 .gm-search-popover li span { font-size: 12px; color: var(--gm-muted); }
-.gm-search-popover p { font-size: 12px; line-height: 1.5; margin: 0; padding: 8px 12px; border-top: 1px solid var(--gm-line); }
+.gm-search-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--gm-line); background: #f5f0e3; }
+.gm-search-popover p { font-size: 12px; line-height: 1.5; margin: 0; padding: 0; border-top: 0; }
+.gm-search-expand { min-height: 32px; padding: 4px 10px; border: 1px solid #a9b9a9; border-radius: 4px; background: #fffdf6; color: #17384b; font-size: 12px; font-weight: 650; cursor: pointer; }
+.gm-search-expand:hover { background: #e6eddf; border-color: #17384b; }
 .gm-trade-review { margin: 16px 0; padding: 14px; border: 1px solid var(--gm-line); border-radius: 6px; }
 .gm-trade-review summary { cursor: pointer; font-weight: 700; }
 .gm-trade-review li { margin: 12px 0; font-size: 14px; }

@@ -4,7 +4,7 @@ import { articles } from "./articles";
 import { SITE_URL } from "./seo";
 import ledger from "./data/ledger.json";
 import { profiles } from "./players/profiles";
-import { getPlayerDirectory } from "./players/directory";
+import { getPrerenderedPlayerDirectory } from "./players/directory";
 import { getAllTeams, teamDataMeta } from "./teams/team-data";
 
 /** Every public route: the pages, each article, each tool, 30 team outlooks, and top 150 player pages. */
@@ -28,6 +28,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const teams = getAllTeams().map(team => ({ url: `${SITE_URL}/teams/${team.slug}`, lastModified: teamDataMeta.depthBuilt, priority: 0.7, changeFrequency: "weekly" as const }));
   const records = ledger.records.map(record => ({ url: `${SITE_URL}/ledger/${record.slug}`, lastModified: ledger.capturedAt, priority: 0.4 }));
   const caseStudies = profiles.map(profile => ({ url: `${SITE_URL}/players/${profile.id}`, lastModified: ledger.capturedAt, priority: 0.5 }));
-  const playerPages = getPlayerDirectory().map(player => ({ url: `${SITE_URL}/players/${player.slug}`, lastModified: teamDataMeta.dbRefreshed, priority: 0.6, changeFrequency: "weekly" as const }));
+  const playerPages = getPrerenderedPlayerDirectory().map(player => ({ url: `${SITE_URL}/players/${player.slug}`, lastModified: teamDataMeta.dbRefreshed, priority: 0.6, changeFrequency: "weekly" as const }));
   return [...pages, index("/methods/surplus-value", 0.6), ...posts, ...tools, ...teams, ...records, ...caseStudies, ...playerPages];
 }
