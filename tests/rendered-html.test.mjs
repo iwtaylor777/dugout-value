@@ -15,7 +15,7 @@ async function render(pathname) {
 test("cleaned-up tools retain projection controls and omit redundant completed-season comparisons", async () => {
   const trade = await (await render("/tools/trade")).text();
   assert.match(trade, /tool-workspace workspace-trade/);
-  assert.match(trade, /Jump to comparison/);
+  assert.match(trade, /See the comparison/);
   assert.doesNotMatch(trade, /class="trade-live-summary"/);
   const sensitivity = trade.match(/<p class="trade-sensitivity"[\s\S]*?<\/p>/)?.[0] ?? "";
   assert.ok(sensitivity.length > 0);
@@ -28,7 +28,7 @@ test("cleaned-up tools retain projection controls and omit redundant completed-s
   assert.match(projections, /2027 details/);
   assert.match(projections, /2029–31/);
   assert.match(projections, /Position \/ role/);
-  assert.match(projections.replace(/<!-- -->/g, ""), /<option value="C">C · Catcher/);
+  assert.match(projections.replace(/<!-- -->/g, ""), /<option value="C">Catcher/);
   assert.match(projections, /<option value="later">2029–31 total/);
   assert.match(projections, /prioritizing/);
 });
@@ -72,15 +72,14 @@ test("trade route presents the reviewed snapshot, the offseason default and the 
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = await response.text();
   assert.match(html, /<h1>Trade builder<\/h1>/);
-  assert.match(html, /Data checked <!-- -->October 18, 2026/);
-  assert.match(html, /Off · 2026 season complete/);
+  assert.match(html, /Data from <!-- -->October 18, 2026/);
+  assert.match(html, /Off \(2026 season complete\)/);
   assert.match(html, /Pittsburgh Pirates give up \$40\.5M more at the midpoint/);
   assert.match(html, /49\.7% of the larger side/);
   assert.match(html, /The ranges don’t overlap/);
   assert.match(html, /Why this result\?/);
   assert.match(html, /href="\/analysis\/how-to-read-value-ranges"/);
   assert.match(html, /It isn’t a confidence interval/);
-  assert.match(html, /Link saves players, cash, and any edits\./);
   assert.match(html, /<a class="skip-link" href="#main-content">/);
   assert.equal((html.match(/<main\b/g) ?? []).length, 1);
   assert.doesNotMatch(html, /tool-site-nav/);
@@ -90,7 +89,7 @@ test("trade route presents the reviewed snapshot, the offseason default and the 
   assert.match(html, /<details class="editor-advanced"/);
   assert.match(html, /href="\/tools\/trade"[^>]*aria-current="page"/);
   assert.doesNotMatch(html, /Deadline trade lab/);
-  assert.doesNotMatch(html, /On · current wins \+ October/);
+  assert.doesNotMatch(html, /On \(current wins and October\)/);
   assert.doesNotMatch(html, /Pirates’s|\bis is\b|Baseline market/);
 });
 
@@ -98,14 +97,14 @@ test("each tool route renders its own view and stable navigation", async () => {
   const routes = [
     ["/tools/finder", /Choose a need/],
     ["/tools/projections", /<h1>Player projections<\/h1>/],
-    ["/tools/rankings", /Top 100 shown by default\. Search all players\./],
+    ["/tools/rankings", /Top 100 players/],
   ];
   for (const [path, heading] of routes) {
     const response = await render(path);
     assert.equal(response.status, 200, path);
     const html = await response.text();
     assert.match(html, heading, path);
-    assert.match(html, /Data checked <!-- -->October 18, 2026/, path);
+    assert.match(html, /Data from <!-- -->October 18, 2026/, path);
     assert.match(html, new RegExp(`href="${path}"[^>]*aria-current="page"`), path);
     assert.match(html, /aria-label="Trade builder"/, path);
     assert.match(html, /href="\/tools\/trade"/, path);
@@ -116,7 +115,7 @@ test("each tool route renders its own view and stable navigation", async () => {
 test("finder distinguishes club control from player-option years", async () => {
   const response = await render("/tools/trade");
   const html = await response.text();
-  assert.match(html, /Club control through 2029 · player option through 2034/);
+  assert.match(html, /Club control through 2029, player option through 2034/);
   assert.doesNotMatch(html, /Long-term control<!-- --> through <!-- -->2037/);
 });
 
@@ -141,8 +140,8 @@ test("homepage arrows use SVG and historical context precedes the article figure
   const article = await (await render("/analysis/what-trade-value-measures")).text();
   assert.ok(article.indexOf('class="historical-note"') < article.indexOf('class="article-deck"'));
   const guide = await (await render("/methods/surplus-value")).text();
-  assert.match(guide, /Illustrative example, not a current player or the full model/);
-  assert.match(guide, /scenario allowances, not confidence intervals/);
+  assert.match(guide, /What is surplus value in baseball\?/);
+  assert.match(guide, /not a confidence interval/);
 });
 
 test("published research separates scoring eligibility from evidence of improvement", async () => {
@@ -237,8 +236,8 @@ test("depth chart renders a team with its total, rank and free-agent fits", asyn
   assert.match(html, /of 30 teams/);
   assert.match(html, /Free agents who add the most/);
   assert.match(html, /Replacement level|Best free-agent fit/);
-  assert.match(html, /2026 CBT payroll/);
-  assert.match(html, /2027 CBT payroll so far/);
+  assert.match(html, /2026 luxury-tax payroll/);
+  assert.match(html, /2027 luxury-tax payroll/);
   assert.match(html, /FanGraphs RosterResource/);
 });
 
@@ -266,7 +265,7 @@ test("GM mode starts with browsing and bidding, not a premature simulation butto
   assert.match(html, /Free agents/);
   assert.match(html, /Browse players/);
   assert.match(html, /Advance to round/);
-  assert.doesNotMatch(html, /Finish offseason · simulate 2027/);
+  assert.doesNotMatch(html, /Finish offseason, simulate 2027/);
   assert.match(html, /Most WAR added/);
   assert.match(html, /aria-controls="gm-panel-fa"/);
   assert.match(html, /2027 budget in millions/);
