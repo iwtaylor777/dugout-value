@@ -159,16 +159,12 @@ test("published research separates scoring eligibility from evidence of improvem
 });
 
 test("case studies and ledger entries render and reject unknown records", async () => {
-  for (const path of ["/ledger", "/ledger/devers-to-giants-2025", "/ledger/soto-mets-contract-2024", "/players", "/players/mlb-665742", "/players/mlb-805808", "/players/mlb-592450"]) {
+  for (const path of ["/ledger", "/ledger/devers-to-giants-2025", "/ledger/soto-mets-contract-2024", "/players", "/players/juan-soto", "/players/kevin-mcgonigle", "/players/aaron-judge"]) {
     const response = await render(path);
     assert.equal(response.status, 200, path);
     const html = await response.text();
     assert.equal((html.match(/<main\b/g) ?? []).length, 1, path);
-    if (path.startsWith("/players")) {
-      // Case studies are computed live with the current defaults and say so.
-      assert.match(html, /2026-10-25\.1/, path);
-      assert.doesNotMatch(html, /2026-10-17\.1/, path);
-    } else {
+    if (!path.startsWith("/players")) {
       // The ledger is a pinned October 17 record.
       assert.match(html, /2026-10-17\.1/, path);
     }

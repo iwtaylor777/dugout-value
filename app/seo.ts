@@ -7,6 +7,9 @@ export const IMAGE_WIDTH = 1200;
 export const IMAGE_HEIGHT = 630;
 const IMAGE_ALT = "Dugout Value: Baseball research & tools";
 
+/** "2026-12-07" → "December 7, 2026". */
+export const longDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+
 type PageMetadataInput = {
   /** Page title without the site suffix. The layout template adds " | Dugout Value". */
   title: string;
@@ -146,7 +149,7 @@ export function toolJsonLd(t: { title: string; description: string; path: string
 }
 
 /** A generic page (about, methods, ledger entries, player studies, index pages). */
-export function webPageJsonLd(p: { type?: string; title: string; description: string; path: string; datePublished?: string; about?: JsonLdObject }): JsonLdObject {
+export function webPageJsonLd(p: { type?: string; title: string; description: string; path: string; datePublished?: string; dateModified?: string; about?: JsonLdObject }): JsonLdObject {
   return {
     "@context": "https://schema.org",
     "@type": p.type ?? "WebPage",
@@ -156,6 +159,7 @@ export function webPageJsonLd(p: { type?: string; title: string; description: st
     isPartOf: { "@id": WEBSITE_ID },
     publisher: { "@id": ORGANIZATION_ID },
     ...(p.datePublished ? { datePublished: p.datePublished } : {}),
+    ...(p.dateModified ? { dateModified: p.dateModified } : {}),
     ...(p.about ? { about: p.about } : {}),
     inLanguage: "en-US",
   };

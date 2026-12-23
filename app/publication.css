@@ -431,3 +431,19 @@ figure.article-figure figcaption strong { color: #172d3d; }
 .article-tool-cta .eyebrow { margin: 0; color: #8b4233; }
 .article-tool-cta .solid-link { margin-top: 0; gap: 14px; padding: 11px 18px; font-size: 13px; color: #fffdf6; }
 
+
+/* Player and team pages */
+.page-facts { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; font: 15px/1.6 var(--font-geist-sans); color: #536067; }
+.page-facts a { color: #8b4233; }
+.page-end-link { margin: 24px 0 60px; }
+.article-body h3 { font: 600 16px/1.4 var(--font-geist-sans); margin: 26px 0 0; }
+.article-body h3 + .article-table-wrap { margin-top: 10px; }
+.article-body .section-links { align-items: center; }
+.article-body .section-links .solid-link { margin-top: 0; }
+.publication a.solid-link, .article-body a.solid-link { color: #fffdf6; }
+/* Tables whose rows each lead to one page: the whole row is the link, and the name is underlined to show it. */
+.row-links tbody tr { position: relative; }
+.row-links tbody th a { color: #172d3d; text-decoration: underline; text-decoration-color: #b9ab8f; text-underline-offset: 4px; }
+.row-links tbody th a::after { content: ""; position: absolute; inset: 0; }
+.row-links tbody tr:hover { background: #efe9db; }
+.row-links tbody tr:hover th a { text-decoration-color: #8b4233; }

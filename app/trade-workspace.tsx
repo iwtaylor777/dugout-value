@@ -12,6 +12,7 @@ import {
   prospectValues as modelProspectValues,
   valuePlayer,
 } from "../lib/value-model.mjs";
+import { withDvProjection } from "../lib/dv-overlay.mjs";
 import { PlayerValueDialog } from "./player-value-dialog";
 import { ToolConnectionStatus } from "./tool-connection-status";
 import { PROJECTION_POSITIONS, matchesProjectionRole, matchesProjectionSearch, laterProjectionWar } from "../lib/projection-filters.mjs";
@@ -357,8 +358,6 @@ const dvDetail = (dvDetailJson as unknown as { players: Record<string, DvDetail>
 const LATER_YEARS = [2029, 2030, 2031] as const;
 const slash = (v?: number) => (v == null ? "—" : v.toFixed(3).replace(/^0/, ""));
 const runs = (v?: number) => (v == null ? "—" : `${v > 0.05 ? "+" : v < -0.05 ? "−" : ""}${Math.abs(v).toFixed(1)}`);
-// Swap a player's projected WAR for the Dugout Value projections. Players the
-// model can't project (no MLB history) keep their ZiPS-based numbers.
 const playingTimeLine = (dv: DvProjectionEntry, year: number) => {
   const rate = dv.rate?.[String(year)];
   const pt = dv.pt?.[String(year)];
@@ -367,38 +366,8 @@ const playingTimeLine = (dv: DvProjectionEntry, year: number) => {
   const unit = dv.unit.endsWith("IP") ? "IP" : "PA";
   return `${rate.toFixed(1)} per ${dv.unit} × ${Math.round(pt)} ${unit}`;
 };
-const withProjectionSource = <P extends Player>(player: P, source: ProjectionSource): P => {
-  if (source !== "dv" || player.kind !== "mlb" || player.custom) return player;
-  const dv = dvProjections.players[player.id];
-  if (!dv) return player;
-  // A WAR the user typed in wins over either projection source.
-  const original = initialPlayers[player.id];
-  const untouched = (season: MLBSeason) =>
-    !season.warOverride &&
-    original?.kind === "mlb" &&
-    original.seasons.some((item) => item.year === season.year && item.war === season.war);
-  return {
-    ...player,
-    dvProjection: true,
-    // Dugout Value projects 2027–31 directly; only later seasons are aging-curve extensions.
-    agingModel: player.agingModel
-      ? {
-          ...player.agingModel,
-          anchorYear: Math.max(Number(player.agingModel.anchorYear) || 0, BASE_YEAR + 5),
-        }
-      : player.agingModel,
-    seasons: player.seasons.map((season) =>
-      dv.seasons[String(season.year)] !== undefined && !season.ros && untouched(season)
-        ? { ...season, war: dv.seasons[String(season.year)] }
-        : season,
-    ),
-    threeYearProjection: player.threeYearProjection?.map((season) =>
-      dv.three[String(season.year)] !== undefined
-        ? { ...season, war: dv.three[String(season.year)], inSeasonAdjustment: 0 }
-        : season,
-    ),
-  } as P;
-};
+const withProjectionSource = <P extends Player>(player: P, source: ProjectionSource): P =>
+  source === "dv" ? withDvProjection(player, dvProjections.players[player.id], initialPlayers[player.id], BASE_YEAR) : player;
 const TAB_PATHS: Record<ActiveTab, string> = {
   trade: "/tools/trade",
   discover: "/tools/finder",

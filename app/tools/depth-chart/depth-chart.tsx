@@ -1,29 +1,16 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import data from "../../data/depth-chart.json";
 import tracker from "../../data/free-agent-tracker.json";
-import signingsData from "../../data/free-agent-signings.json";
-import payrollData from "../../data/team-payroll.json";
-import tradesData from "../../data/trades.json";
-import { allocate, bestAdditions, teamsFor, rosterChanges, payrollAdjustment, payrollChange, rateAt, POSITIONS, PITCHING, isInferredPosition } from "../../../lib/depth-chart.mjs";
-import type { DepthEdit as Edit, RosterChange, TradeRecord } from "../../../lib/depth-chart.mjs";
+import { allocate, bestAdditions, rosterChanges, payrollChange, rateAt, POSITIONS, PITCHING, isInferredPosition } from "../../../lib/depth-chart.mjs";
+import type { DepthEdit as Edit, RosterChange } from "../../../lib/depth-chart.mjs";
+import { cbt, changes, depthPlayers, depthTeams, faSalary, freeAgents, payrollMoves, rosterOf, teamOf, teamPayroll } from "../../current-rosters";
+import type { DepthPlayer } from "../../current-rosters";
 
-type Entry = { i: string; pid: string; n: string; t: string | null; e: string[]; k: "b" | "p"; r: number; x: number; s: string; fa?: number; cb?: number; co?: number; ex?: number; d?: number; mp?: string; fs?: Record<string, number>; rd?: number };
-
-const players = data.players as Entry[];
-const teams = data.teams as { abbr: string; name: string }[];
-const { team: teamOf, freeAgents, changes } = teamsFor(players, tracker, signingsData.entries as { player: string; outcome: string; team?: string | null; date?: string; source?: string }[], tradesData.trades as TradeRecord[]);
+type Entry = DepthPlayer;
+const players = depthPlayers;
+const teams = depthTeams;
+const cbtTeams = teamPayroll;
 const faRows = new Map((tracker.players as { id: string; aav?: number | null; years?: number | null; total?: number | null; basis: string }[]).map((r) => [r.id, r]));
-const rosterOf = (abbr: string) => players.filter((p) => teamOf.get(p.i) === abbr);
-const signedAav = new Map((signingsData.entries as { player: string; outcome: string; years?: number | null; total_musd?: number | null }[])
-  .filter((s) => s.years && s.total_musd != null).map((s) => [s.player.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/gi, "").toLowerCase(), s.total_musd! / s.years!]));
-const faSalary = (p: Entry) => signedAav.get(p.n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/gi, "").toLowerCase()) ?? faRows.get(p.pid)?.aav ?? null;
-const cbt = payrollData.cbt;
-const cbtTeams = cbt.teams as Record<string, { cbt2026: number; cbt2027: number; guaranteedAav2027: number; arb2027: number }>;
-const nameKey = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/gi, "").toLowerCase();
-const outcomes = new Map((signingsData.entries as { player: string; outcome: string }[]).map((s) => [nameKey(s.player), s.outcome]));
-const signedIds = new Set(players.filter((p) => p.fa && ["signed", "re-signed", "extension", "qo-accepted", "option-exercised", "opted-in"].includes(outcomes.get(nameKey(p.n)) ?? "")).map((p) => p.i));
-const movedIds = new Set([...signedIds, ...[...changes].filter(([, c]) => c.kind !== "signed").map(([i]) => i)]);
 const teamNames = new Map(teams.map((t) => [t.abbr, t.name]));
 const shortDate = (d?: string) => d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
 const howText = (c: RosterChange, joined: boolean) => c.kind === "signed" ? (joined ? `Signed as a free agent${c.from ? ` (2026: ${c.from})` : ""}` : `Signed with ${c.to}`)
@@ -92,7 +79,7 @@ export function DepthChart() {
   const changed = Object.keys(edits).length + removed.length + added.length > 0;
   const moves = useMemo(() => rosterChanges(players, team, teamOf, changes), [team]);
   const pay = cbtTeams[team];
-  const adjustment = useMemo(() => payrollAdjustment(players, team, teamOf, movedIds, faSalary), [team]);
+  const adjustment = useMemo(() => payrollMoves(team), [team]);
   const base2027 = pay ? pay.cbt2027 + adjustment : null;
   const payChange = useMemo(() => payrollChange(rosterOf(team), roster, freeAgents, faSalary), [team, roster]);
 
