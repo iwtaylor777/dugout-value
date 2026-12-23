@@ -74,7 +74,7 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
           <div className="article-tool-cta">
             <div>
               <p className="eyebrow">Interactive offseason tools</p>
-              <p style={{ margin: "4px 0 0", fontSize: "14px", color: "#42515a" }}>
+              <p style={{ margin: "4px 0 0", fontSize: "var(--text-md)", color: "#42515a" }}>
                 Run the {team.name}’s 2026–27 offseason or edit their 2027 depth chart.
               </p>
             </div>

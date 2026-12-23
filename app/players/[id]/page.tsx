@@ -165,7 +165,7 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
           <div className="article-tool-cta">
             <div>
               <p className="eyebrow">Test different assumptions</p>
-              <p style={{ margin: "4px 0 0", fontSize: "14px", color: "#42515a" }}>
+              <p style={{ margin: "4px 0 0", fontSize: "var(--text-md)", color: "#42515a" }}>
                 Adjust {player.name}’s projection, contract, or win price in the interactive trade builder.
               </p>
             </div>
