@@ -326,3 +326,95 @@ test('trades move players, mark arrivals and departures, and carry payroll', () 
   const back = teamsFor([a], t, [], [...trs, { date: '2026-11-12', teams: ['AAA', 'BBB'], moves: [{ player: 'a', from: 'BBB', to: 'AAA' }], source: 'https://x' }]);
   assert.equal(back.team.get('a'), 'AAA'); assert.ok(!back.changes.has('a'));
 });
+
+test('teamsFor matches linear-scan semantics for pid, pid-less, multi-entry, and expired entries without quadratic blowup', () => {
+  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/gi, '').toLowerCase();
+  const offMarket = ['signed', 're-signed', 'extension', 'qo-accepted', 'option-exercised', 'opted-in', 'retired'];
+  const linearTeamsFor = (players, trk, sgns, trs = []) => {
+    const market = new Map(trk.players.map(r => [r.id, r.market]));
+    const outcome = new Map(sgns.map(s => [norm(s.player), s]));
+    const team = new Map(), freeAgents = new Set(), changes = new Map();
+    for (const p of players) {
+      if (p.ex) { team.set(p.i, null); continue; }
+      const s = outcome.get(norm(p.n));
+      if (s && p.fa) {
+        if (s.outcome === 'retired') { team.set(p.i, null); continue; }
+        if (offMarket.includes(s.outcome)) {
+          const to = s.team ?? p.t;
+          team.set(p.i, to);
+          if (to && to !== p.t) changes.set(p.i, { kind: 'signed', from: p.t, to, date: s.date, source: s.source });
+          continue;
+        }
+        team.set(p.i, null); freeAgents.add(p.i); continue;
+      }
+      const m = market.get(p.pid);
+      if (p.fa && (m === 'expected' || m === 'unmodeled')) { team.set(p.i, null); if (m === 'expected') freeAgents.add(p.i); continue; }
+      team.set(p.i, p.t);
+    }
+    for (const tr of [...trs].sort((a, b) => a.date.localeCompare(b.date))) {
+      for (const mv of tr.moves) {
+        for (const p of players.filter(x => (mv.pid ? x.pid === mv.pid : norm(x.n) === norm(mv.player)))) {
+          const from = team.get(p.i) ?? null;
+          team.set(p.i, mv.to); freeAgents.delete(p.i);
+          if (mv.to === p.t) changes.delete(p.i);
+          else changes.set(p.i, { kind: tr.kind ?? 'trade', from: from ?? p.t, to: mv.to, date: tr.date, source: tr.source });
+        }
+      }
+    }
+    return { team, freeAgents, changes };
+  };
+
+  // Synthetic coverage: two-way multi-entry, duplicate names, accented pid-less move, pid move, p.ex entries, unsorted dates.
+  const synthPlayers = [
+    { ...h('tw-b', ['DH'], 5, 600), pid: 'tw1', n: 'José Ramírez', t: 'LAD' },
+    { ...pit('tw-p', ['SP'], 4, 150), pid: 'tw1', n: 'José Ramírez', t: 'LAD' },
+    { ...h('dup-1', ['1B'], 2, 500), pid: 'dup1', n: 'Will Smith', t: 'ATL' },
+    { ...pit('dup-2', ['RP'], 1, 60), pid: 'dup2', n: 'Will Smith', t: 'LAD' },
+    { ...h('ex-name', ['LF'], 1, 300), pid: 'ex1', n: 'Expired By Name', t: 'BOS', ex: 1 },
+    { ...h('ex-pid', ['RF'], 1, 300), pid: 'ex2', n: 'Expired By Pid', t: 'NYY', ex: 1 },
+    { ...h('fa-1', ['CF'], 3, 550), pid: 'fa1', n: 'Free Agent', t: 'CHC', fa: 1 },
+  ];
+  const synthTracker = { players: [{ id: 'fa1', market: 'expected' }] };
+  const synthSignings = [{ player: 'Free Agent', outcome: 'signed', team: 'NYM', date: '2026-11-05', source: 'https://x' }];
+  const synthTrades = [
+    // Intentionally out of chronological order
+    { date: '2026-12-01', kind: 'trade', teams: ['BOS', 'SEA'], moves: [{ pid: 'tw1', player: 'Jose Ramirez', from: 'BOS', to: 'SEA' }, { pid: 'dup2', player: 'Will Smith', from: 'TEX', to: 'SEA' }], source: 'https://x' },
+    { date: '2026-11-10', kind: 'trade', teams: ['LAD', 'BOS', 'ATL', 'TEX', 'NYY', 'NYM', 'SD'], moves: [
+      { player: 'Jose Ramirez', from: 'LAD', to: 'BOS' },
+      { player: 'Will Smith', from: 'ATL', to: 'TEX' },
+      { player: 'Expired By Name', from: 'BOS', to: 'SD' },
+      { pid: 'ex2', player: 'Wrong Name Ignored When Pid Set', from: 'NYY', to: 'ATL' },
+      { player: 'Free Agent', from: 'NYM', to: 'CHC' },
+    ], source: 'https://x' },
+  ];
+
+  const actualSynth = teamsFor(synthPlayers, synthTracker, synthSignings, synthTrades);
+  const expectedSynth = linearTeamsFor(synthPlayers, synthTracker, synthSignings, synthTrades);
+  assert.deepEqual(actualSynth, expectedSynth);
+  // Explicit assertions for multi-entry and p.ex updates
+  assert.equal(actualSynth.team.get('tw-b'), 'SEA');
+  assert.equal(actualSynth.team.get('tw-p'), 'SEA');
+  assert.equal(actualSynth.team.get('dup-1'), 'TEX');
+  assert.equal(actualSynth.team.get('dup-2'), 'SEA');
+  assert.equal(actualSynth.team.get('ex-name'), 'SD');
+  assert.equal(actualSynth.team.get('ex-pid'), 'ATL');
+  assert.equal(actualSynth.team.get('fa-1'), 'CHC');
+  assert.ok(!actualSynth.changes.has('fa-1'), 'traded back to original team clears change');
+
+  // Exact equivalence on full snapshot data
+  const actualSnap = teamsFor(data.players, tracker, signings.entries, trades.trades);
+  const expectedSnap = linearTeamsFor(data.players, tracker, signings.entries, trades.trades);
+  assert.deepEqual(actualSnap, expectedSnap);
+
+  // Scaling check: 20x multiplied trade list (1,080 pid-less moves across 1,463 players)
+  // Indexed lookup runs in a few milliseconds; quadratic scanning takes >1,500 ms.
+  const manyTrades = Array.from({ length: 20 }, (_, i) =>
+    trades.trades.map(tr => ({ ...tr, date: `2026-12-${String((i % 28) + 1).padStart(2, '0')}` }))
+  ).flat();
+  teamsFor(data.players, tracker, signings.entries, trades.trades); // warmup
+  const t0 = performance.now();
+  const manyOut = teamsFor(data.players, tracker, signings.entries, manyTrades);
+  const elapsedMs = performance.now() - t0;
+  assert.equal(manyOut.team.size, data.players.length);
+  assert.ok(elapsedMs < 250, `expected linear scaling (<250ms for ${manyTrades.length} trades), got ${elapsedMs.toFixed(1)}ms`);
+});
