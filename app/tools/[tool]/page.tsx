@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { pageMetadata } from "../../seo";
 import { notFound } from "next/navigation";
 import TradeWorkspace from "../../trade-workspace";
+import { buildWorkspaceSeed } from "./workspace-seed";
 import { Publication } from "../../site-shell";
 import { JsonLd } from "../../json-ld";
 import { breadcrumbJsonLd, toolJsonLd } from "../../seo";
@@ -9,4 +10,4 @@ const views = { trade: { tab: "trade", title: "Trade builder", description: "Bui
 function viewFor(tool: string) { return views[tool as keyof typeof views]; }
 export function generateStaticParams() { return Object.keys(views).map(tool => ({tool})); }
 export async function generateMetadata({ params }: { params: Promise<{tool: string}> }): Promise<Metadata> { const {tool} = await params; const view = viewFor(tool); return view ? pageMetadata({ title: view.title, description: view.description, path: `/tools/${tool}` }) : {}; }
-export default async function ToolPage({ params }: { params: Promise<{tool: string}> }) { const {tool} = await params; const view = viewFor(tool); if (!view) notFound(); return <Publication active="tools"><JsonLd data={[toolJsonLd({ title: view.title, description: view.description, path: `/tools/${tool}` }), breadcrumbJsonLd([["Tools", "/tools"], [view.title, `/tools/${tool}`]])]}/><TradeWorkspace initialTab={view.tab}/></Publication>; }
+export default async function ToolPage({ params }: { params: Promise<{tool: string}> }) { const {tool} = await params; const view = viewFor(tool); if (!view) notFound(); const seed = buildWorkspaceSeed(view.tab); return <Publication active="tools"><JsonLd data={[toolJsonLd({ title: view.title, description: view.description, path: `/tools/${tool}` }), breadcrumbJsonLd([["Tools", "/tools"], [view.title, `/tools/${tool}`]])]}/><TradeWorkspace initialTab={view.tab} seed={seed}/></Publication>; }

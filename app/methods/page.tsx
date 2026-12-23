@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { pageMetadata, webPageJsonLd } from "../seo";
 import { JsonLd } from "../json-ld";
 import Link from "next/link";
-import database from "../data/player-database.json";
+import databaseMeta from "../data/database-meta.json";
 import { Publication, SnapshotNotice } from "../site-shell";
 import "./methods.css";
 
@@ -51,7 +51,7 @@ export default function Methods() {
         <p className="methods-intro">Everything in the four tools comes from this model. The sections below cover where the data comes from, what the model assumes, where it disagrees with FanGraphs, and what has and hasn’t been tested.</p>
 
         <section id="data" className="methods-group"><h3>Data & dates</h3>
-          <p>The built-in player database was refreshed on <strong>{longDate(database.meta.refreshed)}</strong>. It contains {database.meta.mlbCount.toLocaleString("en-US")} major league player records and {database.meta.prospectCount.toLocaleString("en-US")} prospect records. This is a dated snapshot; it does not update automatically.</p>
+          <p>The built-in player database was refreshed on <strong>{longDate(databaseMeta.refreshed)}</strong>. It contains {databaseMeta.mlbCount.toLocaleString("en-US")} major league player records and {databaseMeta.prospectCount.toLocaleString("en-US")} prospect records. This is a dated snapshot; it does not update automatically.</p>
           <p>By default the tools use the “Offseason view (2027 on)” and value 2027 onward, because the 2026 regular season is over. Remaining 2026 production and salary are zero. The valuation clock still starts in 2026, so 2027 surplus is discounted one year.</p>
           <ul>
             <li><strong>Current-year projections:</strong> Remaining-season fWAR and salary are zero after the regular season ends. Recorded 2026 statistics remain available as projection inputs.</li>

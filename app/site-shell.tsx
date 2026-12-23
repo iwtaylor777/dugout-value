@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import database from "./data/player-database.json";
+import databaseMeta from "./data/database-meta.json";
 import { ToolsNavigation } from "./tools-navigation";
 
 export function SiteHeader({ active }: { active?: "home" | "analysis" | "tools" | "methods" | "about" }) {
@@ -25,7 +25,7 @@ export function Publication({ active, children }: { active?: "home" | "analysis"
 }
 
 export function SnapshotNotice({ compact = false }: { compact?: boolean }) {
-  const date = new Date(`${database.meta.refreshed}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const date = new Date(`${databaseMeta.refreshed}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
   if (compact) {
     return <aside className="snapshot-notice snapshot-notice-compact"><span className="status-dot" aria-hidden="true"/><p><strong>Tool data checked {date}.</strong> Valuations cover 2027 onward. <Link href="/methods#data">Sources &amp; dates →</Link></p></aside>;
   }

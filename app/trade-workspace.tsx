@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import databaseJson from "./data/player-database.json";
+import databaseMeta from "./data/database-meta.json";
 import playoffOddsJson from "./data/playoff-odds.json";
-import dvProjectionsJson from "./data/dv-projections.json";
-import dvDetailJson from "./data/dv-detail-2027.json";
 import {
   effectiveSeasons,
   initialSettings as modelInitialSettings,
@@ -35,6 +33,8 @@ import type {
   DiscoveryPosition,
   DiscoveryTarget,
 } from "../lib/trade-discovery.mjs";
+
+type TeamNeed = ReturnType<typeof rankTeamNeeds>[number];
 
 type SalaryMode =
   | "fixed"
@@ -336,25 +336,38 @@ type SharedTradeState = {
   overrides: Player[];
 };
 
-const database = databaseJson as unknown as Database;
+type ProspectRankBandStub = {
+  kind: "prospect";
+  fv: string;
+  rank: number;
+};
+type WorkspaceSeed = {
+  teams: Team[];
+  players: unknown[];
+  dvProjections: Record<string, unknown>;
+  dvDetailIds?: string[];
+  prospectRankBands?: ProspectRankBandStub[];
+  initialDiscoveryPosition?: DiscoveryPosition;
+  initialDiscoveryNeeds?: TeamNeed[];
+  totalProjectedCount?: number;
+};
+
+const ASSET_VERSION = databaseMeta.assetVersion;
 const playoffOddsData = playoffOddsJson as PlayoffOddsData;
-const BASE_YEAR = database.meta.baseYear;
+const BASE_YEAR = databaseMeta.baseYear;
 const PROJECTION_YEARS = [BASE_YEAR, BASE_YEAR + 1, BASE_YEAR + 2];
-const initialPlayers = Object.fromEntries(
-  database.players.map((player) => [player.id, player]),
-);
 const initialSettings = {
   ...(modelInitialSettings as Omit<ModelSettings, "projectionSource">),
   projectionSource: "dv",
 } as ModelSettings;
-const dvProjections = dvProjectionsJson as unknown as {
-  meta: { model: string; built: string; players: number };
-  players: Record<string, DvProjectionEntry>;
-};
-const DV_MODEL_LABEL = dvProjections.meta.model;
+const DV_MODEL_LABEL = databaseMeta.dvModel;
 type DvDetail = { avg?: number; obp?: number; slg?: number; wrc?: number; bsr?: number; fld?: number; fpos?: string; era?: number; fip?: number; k?: number; bb?: number };
-const dvDetail = (dvDetailJson as unknown as { players: Record<string, DvDetail> }).players;
 const LATER_YEARS = [2029, 2030, 2031] as const;
+
+let cachedFullDatabase: Database | null = null;
+let cachedDvProjections: Record<string, DvProjectionEntry> | null = null;
+let cachedDvDetail: Record<string, DvDetail> | null = null;
+
 const slash = (v?: number) => (v == null ? "—" : v.toFixed(3).replace(/^0/, ""));
 const runs = (v?: number) => (v == null ? "—" : `${v > 0.05 ? "+" : v < -0.05 ? "−" : ""}${Math.abs(v).toFixed(1)}`);
 // Swap a player's projected WAR for the Dugout Value projections. Players the
@@ -367,12 +380,17 @@ const playingTimeLine = (dv: DvProjectionEntry, year: number) => {
   const unit = dv.unit.endsWith("IP") ? "IP" : "PA";
   return `${rate.toFixed(1)} per ${dv.unit} × ${Math.round(pt)} ${unit}`;
 };
-const withProjectionSource = <P extends Player>(player: P, source: ProjectionSource): P => {
+const applyProjectionSource = <P extends Player>(
+  player: P,
+  source: ProjectionSource,
+  dvPlayers: Record<string, DvProjectionEntry>,
+  baselinePlayers: Record<string, Player>,
+): P => {
   if (source !== "dv" || player.kind !== "mlb" || player.custom) return player;
-  const dv = dvProjections.players[player.id];
+  const dv = dvPlayers[player.id];
   if (!dv) return player;
   // A WAR the user typed in wins over either projection source.
-  const original = initialPlayers[player.id];
+  const original = baselinePlayers[player.id];
   const untouched = (season: MLBSeason) =>
     !season.warOverride &&
     original?.kind === "mlb" &&
@@ -415,13 +433,6 @@ const prospectValues = modelProspectValues as Record<
   string,
   Record<ProspectType, { value: number; war: number; star: number }>
 >;
-const INITIAL_DISCOVERY_POSITION = (rankTeamNeeds(
-  database.players,
-  database.teams,
-  "SEA",
-  BASE_YEAR,
-  { valuationView: initialSettings.valuationView },
-)[0]?.id ?? "SP") as DiscoveryPosition;
 
 const money = (value: number) =>
   `${value < 0 ? "−" : ""}$${Math.abs(value).toFixed(1)}M`;
@@ -438,12 +449,12 @@ const signedWar = (value: number, digits = 1) =>
 const shortNumber = (value: number) =>
   Number(value.toFixed(1)).toLocaleString("en-US");
 const deepCopy = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-const isAdjusted = (player?: Player) =>
+const isPlayerAdjusted = (player: Player | undefined, baselinePlayers: Record<string, Player>) =>
   Boolean(
     player &&
       !player.custom &&
-      initialPlayers[player.id] &&
-      JSON.stringify(player) !== JSON.stringify(initialPlayers[player.id]),
+      baselinePlayers[player.id] &&
+      JSON.stringify(player) !== JSON.stringify(baselinePlayers[player.id]),
   );
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -553,7 +564,7 @@ const PENDING_FREE_AGENT_LABEL = `Pending free agent: no club control after ${BA
 const ARB_ESTIMATE_NOTE = "Estimated by the model; error not yet published";
 const NOT_MODELED_NOTE =
   "Not modeled: minor-league option years, service time / 10-and-5 rights, 40-man spot, qualifying offer.";
-const DEADLINE_SCENARIO_REASON = database.meta.seasonRemainingFraction === 0
+const DEADLINE_SCENARIO_REASON = databaseMeta.seasonRemainingFraction === 0
   ? `The ${BASE_YEAR} regular season is complete. Deadline adjustments no longer apply.`
   : `Not available in the offseason view: the scenario adjusts rest-of-${BASE_YEAR} value, which that view excludes.`;
 const DISCOUNT_PRESETS = [
@@ -571,7 +582,7 @@ const discountLabel = (rate: number) =>
         : { short: `custom ${rate}% a year`, long: `Custom · ${rate}% / year` };
 const viewLabel = (view: ModelSettings["valuationView"]) =>
   view === "offseason" ? `Offseason view (${BASE_YEAR + 1} on)` : "Include 2026";
-const SEASON_COMPLETE = database.meta.seasonRemainingFraction === 0;
+const SEASON_COMPLETE = databaseMeta.seasonRemainingFraction === 0;
 const VISIBLE_PROJECTION_YEARS = PROJECTION_YEARS.filter(
   (year) => !SEASON_COMPLETE || year > BASE_YEAR,
 );
@@ -815,7 +826,7 @@ const buildTradeCsv = ({
   const lines: string[] = [
     csvComment("Dugout Value trade export"),
     csvComment(`Model version: ${MODEL_VERSION}`),
-    csvComment(`Snapshot date: ${database.meta.refreshed} (player data as of this date)`),
+    csvComment(`Snapshot date: ${databaseMeta.refreshed} (player data as of this date)`),
     csvComment(
       `Valuation view: ${settings.valuationView} (${viewLabel(settings.valuationView)})`,
     ),
@@ -955,6 +966,8 @@ function TradeSensitivity({
   rightCash,
   leftTeam,
   rightTeam,
+  teams,
+  valueDatabase,
 }: {
   players: Record<string, Player>;
   settings: ModelSettings;
@@ -964,6 +977,8 @@ function TradeSensitivity({
   rightCash: number;
   leftTeam: string;
   rightTeam: string;
+  teams: Team[];
+  valueDatabase: { meta: typeof databaseMeta; teams: Team[]; players: unknown[] };
 }) {
   const items = useMemo(() => {
     const otherView = settings.valuationView === "offseason" ? "deadline" : "offseason";
@@ -991,7 +1006,7 @@ function TradeSensitivity({
       const altValues: Record<string, ValueResult> = {};
       for (const id of new Set([...leftIds, ...rightIds])) {
         if (players[id])
-          altValues[id] = valuePlayer(players[id], alt, database) as ValueResult;
+          altValues[id] = valuePlayer(players[id], alt, valueDatabase) as ValueResult;
       }
       const left = packageRange(leftIds, leftCash, altValues).total;
       const right = packageRange(rightIds, rightCash, altValues).total;
@@ -1010,10 +1025,10 @@ function TradeSensitivity({
           Math.sign(gap) !== Math.sign(baseGap),
       };
     });
-  }, [players, settings, leftIds, rightIds, leftCash, rightCash]);
+  }, [players, settings, leftIds, rightIds, leftCash, rightCash, valueDatabase]);
   const nameFor = (abbr: string) =>
     teamNickname(
-      database.teams.find((team) => team.abbr === abbr)?.name ?? abbr,
+      teams.find((team) => team.abbr === abbr)?.name ?? abbr,
     );
   if (!leftIds.length && !rightIds.length) return null;
   return (
@@ -1070,10 +1085,46 @@ function NumericField({
   );
 }
 
-export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: ActiveTab }) {
-  const [players, setPlayers] = useState<Record<string, Player>>(() =>
-    deepCopy(initialPlayers),
+export default function TradeWorkspace({
+  initialTab = "trade",
+  seed,
+}: {
+  initialTab?: ActiveTab;
+  seed?: WorkspaceSeed;
+}) {
+  const seedPlayersMap = useMemo(
+    () =>
+      Object.fromEntries(
+        ((seed?.players ?? []) as Player[]).map((player) => [player.id, player]),
+      ) as Record<string, Player>,
+    [seed?.players],
   );
+  const [teams, setTeams] = useState<Team[]>(() => seed?.teams ?? []);
+  const [basePlayers, setBasePlayers] = useState<Record<string, Player>>(
+    () => seedPlayersMap,
+  );
+  const [players, setPlayers] = useState<Record<string, Player>>(() =>
+    deepCopy(seedPlayersMap),
+  );
+  const [dvProjectionsMap, setDvProjectionsMap] = useState<
+    Record<string, DvProjectionEntry>
+  >(() => (seed?.dvProjections ?? {}) as Record<string, DvProjectionEntry>);
+  const [dataStatus, setDataStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
+  const [dataAttempt, setDataAttempt] = useState(0);
+  const [dvDetailMap, setDvDetailMap] = useState<Record<string, DvDetail>>(
+    () => cachedDvDetail ?? {},
+  );
+  const [dvDetailStatus, setDvDetailStatus] = useState<
+    "idle" | "loading" | "ready" | "error"
+  >(() => (cachedDvDetail ? "ready" : "idle"));
+  const dvDetailIds = useMemo(
+    () => new Set(seed?.dvDetailIds ?? []),
+    [seed?.dvDetailIds],
+  );
+  const dvDetailControllerRef = useRef<AbortController | null>(null);
+  const sharedRestoredRef = useRef(false);
   const [leftTeam, setLeftTeam] = useState("SEA");
   const [rightTeam, setRightTeam] = useState("PIT");
   const [leftIds, setLeftIds] = useState<string[]>(["mlb-677594"]);
@@ -1113,10 +1164,128 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
   const [finderNotice, setFinderNotice] = useState<string | null>(null);
   const [discoveryTeam, setDiscoveryTeam] = useState("SEA");
   const [discoveryPosition, setDiscoveryPosition] =
-    useState<DiscoveryPosition>(INITIAL_DISCOVERY_POSITION);
+    useState<DiscoveryPosition>(seed?.initialDiscoveryPosition ?? "SP");
   const [sellerThreshold, setSellerThreshold] = useState(35);
   const [selectedDiscoveryTargetId, setSelectedDiscoveryTargetId] =
     useState("");
+
+  useEffect(() => {
+    const request = new AbortController();
+    const applyLoadedData = (
+      loadedDb: Database,
+      loadedDv: Record<string, DvProjectionEntry>,
+    ) => {
+      const nextBase = Object.fromEntries(
+        loadedDb.players.map((player) => [player.id, player]),
+      ) as Record<string, Player>;
+      setTeams(loadedDb.teams);
+      setBasePlayers(nextBase);
+      setDvProjectionsMap(loadedDv);
+      setPlayers((current) => {
+        const merged = deepCopy(nextBase);
+        for (const [id, player] of Object.entries(current)) {
+          const seeded = seedPlayersMap[id];
+          if (
+            player.custom ||
+            (seeded && JSON.stringify(player) !== JSON.stringify(seeded))
+          ) {
+            merged[id] = player;
+          }
+        }
+        return merged;
+      });
+      setDataStatus("ready");
+    };
+
+    if (cachedFullDatabase && cachedDvProjections) {
+      applyLoadedData(cachedFullDatabase, cachedDvProjections);
+      return () => request.abort();
+    }
+
+    const version = encodeURIComponent(ASSET_VERSION);
+    Promise.all([
+      fetch(`/data/player-database.json?v=${version}`, { signal: request.signal }).then(
+        (response) => {
+          if (!response.ok) throw new Error("Database unavailable");
+          return response.json() as Promise<Database>;
+        },
+      ),
+      fetch(`/data/dv-projections.json?v=${version}`, { signal: request.signal }).then(
+        (response) => {
+          if (!response.ok) throw new Error("Projections unavailable");
+          return response.json() as Promise<{
+            meta: { model: string; built: string; players: number };
+            players: Record<string, DvProjectionEntry>;
+          }>;
+        },
+      ),
+    ])
+      .then(([loadedDb, loadedDv]) => {
+        if (request.signal.aborted) return;
+        cachedFullDatabase = loadedDb;
+        cachedDvProjections = loadedDv.players;
+        applyLoadedData(loadedDb, loadedDv.players);
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setDataStatus("error");
+      });
+
+    return () => request.abort();
+  }, [dataAttempt, seedPlayersMap]);
+
+  useEffect(() => {
+    return () => {
+      dvDetailControllerRef.current?.abort();
+    };
+  }, []);
+
+  const ensureDvDetailLoaded = useCallback(() => {
+    if (cachedDvDetail) {
+      setDvDetailMap(cachedDvDetail);
+      setDvDetailStatus("ready");
+      return;
+    }
+    if (dvDetailControllerRef.current) return;
+    const request = new AbortController();
+    dvDetailControllerRef.current = request;
+    setDvDetailStatus("loading");
+    const version = encodeURIComponent(ASSET_VERSION);
+    fetch(`/data/dv-detail-2027.json?v=${version}`, { signal: request.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error("2027 details unavailable");
+        return response.json() as Promise<{ players: Record<string, DvDetail> }>;
+      })
+      .then((loaded) => {
+        if (request.signal.aborted) return;
+        cachedDvDetail = loaded.players;
+        setDvDetailMap(loaded.players);
+        setDvDetailStatus("ready");
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setDvDetailStatus("error");
+      })
+      .finally(() => {
+        if (dvDetailControllerRef.current === request) {
+          dvDetailControllerRef.current = null;
+        }
+      });
+  }, []);
+
+  const retryFullData = () => {
+    setDataStatus("loading");
+    setDataAttempt((attempt) => attempt + 1);
+  };
+
+  const withProjectionSource = useCallback(
+    <P extends Player>(player: P, source: ProjectionSource): P =>
+      applyProjectionSource(player, source, dvProjectionsMap, basePlayers),
+    [basePlayers, dvProjectionsMap],
+  );
+
+  const isAdjusted = useCallback(
+    (player?: Player) => isPlayerAdjusted(player, basePlayers),
+    [basePlayers],
+  );
 
   const goToTab = (tab: ActiveTab) => {
     setActiveTab(tab);
@@ -1161,10 +1330,12 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
   }, []);
 
   useEffect(() => {
+    if (sharedRestoredRef.current) return;
     const payload = new URLSearchParams(window.location.search).get("trade");
-    const shared = decodeTradeState(payload ?? "");
+    if (!payload) return;
+    const shared = decodeTradeState(payload);
     const unreadableLink = () => {
-      if (!payload) return undefined;
+      sharedRestoredRef.current = true;
       const timer = window.setTimeout(
         () => setSnapshotWarning("This trade link couldn’t be read. Showing the example trade."),
         0,
@@ -1172,13 +1343,15 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
       return () => window.clearTimeout(timer);
     };
     if (!isRecord(shared)) return unreadableLink();
-    const teams = new Set(database.teams.map((team) => team.abbr));
+    if (dataStatus !== "ready") return;
+    sharedRestoredRef.current = true;
+    const teamCodes = new Set(teams.map((team) => team.abbr));
     if (
       typeof shared.leftTeam !== "string" ||
       typeof shared.rightTeam !== "string" ||
       shared.leftTeam === shared.rightTeam ||
-      !teams.has(shared.leftTeam) ||
-      !teams.has(shared.rightTeam) ||
+      !teamCodes.has(shared.leftTeam) ||
+      !teamCodes.has(shared.rightTeam) ||
       !Array.isArray(shared.leftIds) ||
       !Array.isArray(shared.rightIds)
     )
@@ -1189,15 +1362,15 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
     const overrides = Array.isArray(shared.overrides)
       ? shared.overrides.filter(isSharedPlayer)
       : [];
-    const restoredPlayers = deepCopy(initialPlayers);
+    const restoredPlayers = deepCopy(basePlayers);
     const isKnownPlayerId = (id: string) =>
-      Object.hasOwn(initialPlayers, id) ||
-      Object.values(initialPlayers).some((player) =>
+      Object.hasOwn(basePlayers, id) ||
+      Object.values(basePlayers).some((player) =>
         player.previousIds?.includes(id),
       );
     for (const player of overrides) {
-      const canonicalId = resolveSharedPlayerId(player.id, initialPlayers);
-      const official = canonicalId ? initialPlayers[canonicalId] : undefined;
+      const canonicalId = resolveSharedPlayerId(player.id, basePlayers);
+      const official = canonicalId ? basePlayers[canonicalId] : undefined;
       if (
         (official && official.kind === player.kind) ||
         (!official && !isKnownPlayerId(player.id) && player.custom)
@@ -1207,7 +1380,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
       }
     }
     const resolveSavedId = (id: unknown) =>
-      resolveSharedPlayerId(id, initialPlayers) ??
+      resolveSharedPlayerId(id, basePlayers) ??
       (typeof id === "string" &&
       !isKnownPlayerId(id) &&
       restoredPlayers[id]
@@ -1256,7 +1429,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
       setShareStatus("loaded");
       setSnapshotWarning(
         [
-          sharedSnapshotWarning(shared.snapshot, database.meta.refreshed),
+          sharedSnapshotWarning(shared.snapshot, databaseMeta.refreshed),
           sharedModelWarning(shared.modelVersion),
           isLegacySettingsLink(shared)
             ? "This link was saved before October 16, 2026 and uses the July 31 deadline view with no discount. New trades open in the offseason view with a 10% discount."
@@ -1269,10 +1442,23 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
       );
     }, 0);
     return () => window.clearTimeout(restoreTimer);
-  }, []);
+  }, [basePlayers, dataStatus, teams]);
 
-  const teamName = (abbr: string) =>
-    database.teams.find((team) => team.abbr === abbr)?.name ?? abbr;
+  const teamName = useCallback(
+    (abbr: string) => teams.find((team) => team.abbr === abbr)?.name ?? abbr,
+    [teams],
+  );
+  const valueDatabase = useMemo(
+    () => ({
+      meta: databaseMeta,
+      teams,
+      players:
+        dataStatus === "ready"
+          ? Object.values(basePlayers)
+          : (seed?.prospectRankBands ?? []),
+    }),
+    [basePlayers, dataStatus, seed?.prospectRankBands, teams],
+  );
   // Projected WAR under the selected projection source; edits and overrides
   // still live on `players`.
   const sourcedPlayers = useMemo(
@@ -1285,17 +1471,17 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
             ]),
           ) as Record<string, Player>)
         : players,
-    [players, settings.projectionSource],
+    [players, settings.projectionSource, withProjectionSource],
   );
   const values = useMemo(
     () =>
       Object.fromEntries(
         Object.values(sourcedPlayers).map((player) => [
           player.id,
-          valuePlayer(player, settings, database) as ValueResult,
+          valuePlayer(player, settings, valueDatabase) as ValueResult,
         ]),
       ),
-    [sourcedPlayers, settings],
+    [sourcedPlayers, settings, valueDatabase],
   );
   const playerList = useMemo(() => Object.values(sourcedPlayers), [sourcedPlayers]);
   // Match offer prices to the season used for roster comparisons.
@@ -1306,20 +1492,21 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
     return Object.fromEntries(
       Object.values(sourcedPlayers).map((player) => [
         player.id,
-        valuePlayer(player, deadlineSettings, database) as ValueResult,
+        valuePlayer(player, deadlineSettings, valueDatabase) as ValueResult,
       ]),
     );
-  }, [activeTab, sourcedPlayers, settings, values]);
+  }, [activeTab, sourcedPlayers, settings, valueDatabase, values]);
+  const initialDiscoveryNeeds = seed?.initialDiscoveryNeeds;
   const discoveryNeeds = useMemo(
     () =>
-      rankTeamNeeds(
-        playerList,
-        database.teams,
-        discoveryTeam,
-        BASE_YEAR,
-        { valuationView: DISCOVERY_VIEW },
-      ),
-    [discoveryTeam, playerList],
+      dataStatus !== "ready" &&
+      discoveryTeam === "SEA" &&
+      initialDiscoveryNeeds?.length
+        ? initialDiscoveryNeeds
+        : rankTeamNeeds(playerList, teams, discoveryTeam, BASE_YEAR, {
+            valuationView: DISCOVERY_VIEW,
+          }),
+    [dataStatus, discoveryTeam, initialDiscoveryNeeds, playerList, teams],
   );
   const selectedDiscoveryNeed =
     discoveryNeeds.find((need) => need.id === discoveryPosition) ??
@@ -1458,7 +1645,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
       ...Object.values(players)
         .filter((player) => player.custom || isAdjusted(player))
         .flatMap((player) => {
-          const lines = describePlayerChanges(player, initialPlayers[player.id]);
+          const lines = describePlayerChanges(player, basePlayers[player.id]);
           const shown = lines.slice(0, 8);
           const extra = lines.length - shown.length;
           const inTrade = [...leftIds, ...rightIds].includes(player.id);
@@ -1467,7 +1654,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
           ];
         }),
     ],
-    [players, settings, leftIds, rightIds],
+    [basePlayers, isAdjusted, players, settings, leftIds, rightIds],
   );
   const downloadCsv = () => {
     const csv = buildTradeCsv({
@@ -1486,7 +1673,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `dugout-value-${leftTeam.toLowerCase()}-${rightTeam.toLowerCase()}-${settings.valuationView}-${database.meta.refreshed}.csv`;
+    link.download = `dugout-value-${leftTeam.toLowerCase()}-${rightTeam.toLowerCase()}-${settings.valuationView}-${databaseMeta.refreshed}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -1573,7 +1760,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
           : true,
       )
       .slice(0, rankingsFiltered ? undefined : 100);
-  }, [leagueRankings, rankingSearch, rankingTeam, rankingType, rankingsFiltered]);
+  }, [leagueRankings, rankingSearch, rankingTeam, rankingType, rankingsFiltered, teamName]);
   const projectedPlayers = useMemo(() => {
     const query = projectionSearch.trim().toLowerCase();
     const sort = projectionSort === "later" && settings.projectionSource !== "dv" ? "total" : projectionSort;
@@ -1605,7 +1792,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
         const editedYears: number[] = [];
         // Display custom WAR in the forecast board as well as the valuation.
         // Keep the saved source forecast separate for the comparison column.
-        const saved = initialPlayers[original.id];
+        const saved = basePlayers[original.id];
         if (saved?.kind === "mlb") {
           for (const season of original.seasons) {
             const baseline = saved.seasons.find((item) => item.year === season.year);
@@ -1616,7 +1803,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
           }
         }
         const zipsSeasons = bySeason(original.threeYearProjection);
-        const dv = player.dvProjection ? dvProjections.players[player.id] : undefined;
+        const dv = player.dvProjection ? dvProjectionsMap[player.id] : undefined;
         const total = VISIBLE_PROJECTION_YEARS.reduce(
           (sum, year) => sum + Number(seasons[year]?.war ?? 0),
           0,
@@ -1648,12 +1835,16 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
         );
       });
   }, [
+    basePlayers,
+    dvProjectionsMap,
     players,
     projectionRole,
     projectionSearch,
     projectionSort,
     projectionTeam,
     settings.projectionSource,
+    teamName,
+    withProjectionSource,
   ]);
   const allYears = Array.from(
     new Set(
@@ -1857,7 +2048,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
     const source = {
       projection: "Manual entry",
       contract: "Manual entry",
-      refreshed: database.meta.refreshed,
+      refreshed: databaseMeta.refreshed,
     };
     const player: Player =
       kind === "mlb"
@@ -1903,7 +2094,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
   };
   const resetTrade = () => {
     clearSharedTradeUrl();
-    setPlayers(deepCopy(initialPlayers));
+    setPlayers(deepCopy(basePlayers));
     setLeftTeam("SEA");
     setRightTeam("PIT");
     setLeftIds(["mlb-677594"]);
@@ -1926,7 +2117,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
   };
   const newTrade = () => {
     clearSharedTradeUrl();
-    setPlayers(deepCopy(initialPlayers));
+    setPlayers(deepCopy(basePlayers));
     setLeftTeam("SEA");
     setRightTeam("PIT");
     setLeftIds([]);
@@ -1950,7 +2141,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
   const changeDiscoveryTeam = (team: string) => {
     const topNeed = rankTeamNeeds(
       playerList,
-      database.teams,
+      teams,
       team,
       BASE_YEAR,
       { valuationView: DISCOVERY_VIEW },
@@ -1993,7 +2184,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
     clearSharedTradeUrl();
     setLeftTeam(selected.team);
     setLeftIds([selected.id]);
-    setRightTeam(rightTeam !== selected.team ? rightTeam : leftTeam !== selected.team ? leftTeam : database.teams.find((team) => team.abbr !== selected.team)!.abbr);
+    setRightTeam(rightTeam !== selected.team ? rightTeam : leftTeam !== selected.team ? leftTeam : teams.find((team) => team.abbr !== selected.team)!.abbr);
     setRightIds([]);
     setLeftCash(0);
     setRightCash(0);
@@ -2038,12 +2229,12 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
       .filter(
         (player) =>
           player.custom ||
-          !initialPlayers[player.id] ||
-          JSON.stringify(player) !== JSON.stringify(initialPlayers[player.id]),
+          !basePlayers[player.id] ||
+          JSON.stringify(player) !== JSON.stringify(basePlayers[player.id]),
       );
     const state: SharedTradeState = {
       v: 1,
-      snapshot: database.meta.refreshed,
+      snapshot: databaseMeta.refreshed,
       modelVersion: TRADE_SHARE_MODEL_VERSION,
       leftTeam,
       rightTeam,
@@ -2197,7 +2388,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
               value={team}
               onChange={(event) => changeTeam(side, event.target.value)}
             >
-              {database.teams.map((item) => (
+              {teams.map((item) => (
                 <option
                   key={item.abbr}
                   value={item.abbr}
@@ -2264,7 +2455,26 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 role="listbox"
               >
                 <span className="picker-heading">
-                  {query ? "Search results" : "Top suggestions · type to search all"}
+                  {dataStatus === "loading"
+                    ? "Loading full player database…"
+                    : dataStatus === "error"
+                      ? "Couldn’t load full player database."
+                      : query
+                        ? "Search results"
+                        : "Top suggestions · type to search all"}
+                  {dataStatus === "error" && (
+                    <>
+                      {" "}
+                      <button
+                        type="button"
+                        onPointerDown={(event) => event.preventDefault()}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={retryFullData}
+                      >
+                        Retry
+                      </button>
+                    </>
+                  )}
                 </span>
                 {matches.length ? (
                   matches.map((player, index) => (
@@ -2361,7 +2571,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
     </label>
   );
 
-  const toolContext = () => <p className="tool-data-note">Data checked {prettyDate(database.meta.refreshed)} · {viewLabel(activeTab === "discover" ? DISCOVERY_VIEW : settings.valuationView)} · <Link href="/methods#data">Sources & dates</Link></p>;
+  const toolContext = () => <p className="tool-data-note">Data checked {prettyDate(databaseMeta.refreshed)} · {viewLabel(activeTab === "discover" ? DISCOVERY_VIEW : settings.valuationView)} · <Link href="/methods#data">Sources & dates</Link></p>;
 
   const renderDiscovery = () => (
     <section className="discovery-panel" aria-label="Trade discovery tool">
@@ -2373,7 +2583,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
             value={discoveryTeam}
             onChange={(event) => changeDiscoveryTeam(event.target.value)}
           >
-            {database.teams.map((team) => (
+            {teams.map((team) => (
               <option key={team.abbr} value={team.abbr}>
                 {team.name}
               </option>
@@ -2452,13 +2662,13 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 <span className="need-metric">
                   <b>{need.seasonToDateWar.toFixed(1)}</b>
                   <small>
-                    {BASE_YEAR} recorded · {need.seasonToDateRank} of {database.teams.length}
+                    {BASE_YEAR} recorded · {need.seasonToDateRank} of {teams.length}
                   </small>
                 </span>
                 <span className="need-metric">
                   <b>{need.restOfSeasonWar.toFixed(1)}</b>
                   <small>
-                    {SEASON_COMPLETE ? `${BASE_YEAR + 1} projection` : "Rest of season"} · {need.restOfSeasonRank} of {database.teams.length}
+                    {SEASON_COMPLETE ? `${BASE_YEAR + 1} projection` : "Rest of season"} · {need.restOfSeasonRank} of {teams.length}
                   </small>
                 </span>
                 <span className={`need-status ${need.needScore >= 72 ? "urgent" : ""}`}>
@@ -2622,7 +2832,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                         onClick={() =>
                           setPlayers((current) => ({
                             ...current,
-                            [selected.id]: deepCopy(initialPlayers[selected.id]),
+                            [selected.id]: deepCopy(basePlayers[selected.id]),
                           }))
                         }
                       >
@@ -2729,10 +2939,10 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     </strong>
                     {selectedSourced?.kind === "mlb" &&
                       selectedSourced.dvProjection &&
-                      dvProjections.players[selectedSourced.id] && (
+                      dvProjectionsMap[selectedSourced.id] && (
                         <small>
                           {BASE_YEAR + 1}:{" "}
-                          {playingTimeLine(dvProjections.players[selectedSourced.id], BASE_YEAR + 1)}
+                          {playingTimeLine(dvProjectionsMap[selectedSourced.id], BASE_YEAR + 1)}
                           {" "}(full season)
                         </small>
                       )}
@@ -3692,6 +3902,8 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
               rightCash={rightCash}
               leftTeam={leftTeam}
               rightTeam={rightTeam}
+              teams={teams}
+              valueDatabase={valueDatabase}
             />
             <section className="year-ledger">
               <div className="section-title">
@@ -4201,7 +4413,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   }}
                 >
                   <option value="ALL">All teams</option>
-                  {database.teams.map((team) => (
+                  {teams.map((team) => (
                     <option value={team.abbr} key={team.abbr}>
                       {team.name}
                     </option>
@@ -4292,8 +4504,22 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 )}
               </div>
               <strong>
-                {projectedPlayers.length}{" "}
-                {projectedPlayers.length === 1 ? "player" : "players"}
+                {(dataStatus !== "ready" &&
+                !projectionSearch &&
+                projectionTeam === "ALL" &&
+                projectionRole === "all" &&
+                seed?.totalProjectedCount
+                  ? seed.totalProjectedCount
+                  : projectedPlayers.length)}{" "}
+                {(dataStatus !== "ready" &&
+                !projectionSearch &&
+                projectionTeam === "ALL" &&
+                projectionRole === "all" &&
+                seed?.totalProjectedCount
+                  ? seed.totalProjectedCount
+                  : projectedPlayers.length) === 1
+                  ? "player"
+                  : "players"}
               </strong>
             </div>
             <div className="projection-board-note">
@@ -4316,7 +4542,38 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
             </div>
             </details>
             <div className="projection-results-bar">
-              <p role="status"><strong>{projectedPlayers.length.toLocaleString("en-US")} {projectedPlayers.length === 1 ? "player" : "players"}</strong> · {settings.projectionSource === "dv" ? "Dugout Value" : "ZiPS"} forecasts</p>
+              <p role="status">
+                <strong>
+                  {(dataStatus !== "ready" &&
+                  !projectionSearch &&
+                  projectionTeam === "ALL" &&
+                  projectionRole === "all" &&
+                  seed?.totalProjectedCount
+                    ? seed.totalProjectedCount
+                    : projectedPlayers.length
+                  ).toLocaleString("en-US")}{" "}
+                  {(dataStatus !== "ready" &&
+                  !projectionSearch &&
+                  projectionTeam === "ALL" &&
+                  projectionRole === "all" &&
+                  seed?.totalProjectedCount
+                    ? seed.totalProjectedCount
+                    : projectedPlayers.length) === 1
+                    ? "player"
+                    : "players"}
+                </strong>{" "}
+                · {settings.projectionSource === "dv" ? "Dugout Value" : "ZiPS"} forecasts
+                {(projectionSearch.trim() || projectionTeam !== "ALL" || projectionRole !== "all") &&
+                  dataStatus === "loading" &&
+                  " · Loading full player database…"}
+                {(projectionSearch.trim() || projectionTeam !== "ALL" || projectionRole !== "all") &&
+                  dataStatus === "error" && (
+                    <>
+                      {" · Couldn’t load full player database. "}
+                      <button type="button" onClick={retryFullData}>Retry</button>
+                    </>
+                  )}
+              </p>
               {(projectionSearch || projectionTeam !== "ALL" || projectionRole !== "all") && (
                 <button type="button" onClick={() => {
                   setProjectionSearch(""); setProjectionTeam("ALL"); setProjectionRole("all"); setProjectionVisible(PROJECTION_PAGE);
@@ -4346,13 +4603,17 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                           {teamName(player.team)} · {displayPosition(player)} ·
                           Age {player.age}
                         </small>
-                        {(dv || dvDetail[player.id]) && (
+                        {(dv || dvDetailIds.has(player.id) || Boolean(dvDetailMap[player.id])) && (
                           <button
                             type="button"
                             className="projection-detail-toggle"
                             aria-expanded={projectionOpen === player.id}
                             aria-controls={`projection-detail-${player.id}`}
-                            onClick={() => setProjectionOpen((open) => (open === player.id ? null : player.id))}
+                            onClick={() => {
+                              const next = projectionOpen === player.id ? null : player.id;
+                              setProjectionOpen(next);
+                              if (next) ensureDvDetailLoaded();
+                            }}
                           >
                             {projectionOpen === player.id ? "Hide details" : "2027 details"}
                           </button>
@@ -4436,9 +4697,18 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                         Explore projection
                       </button>
                       {projectionOpen === player.id && (() => {
-                        const detail = dvDetail[player.id];
+                        const detail = dvDetailMap[player.id];
                         return (
                           <div className="projection-detail" id={`projection-detail-${player.id}`}>
+                            {!detail && dvDetailStatus === "loading" && (
+                              <p role="status">Loading 2027 component details…</p>
+                            )}
+                            {!detail && dvDetailStatus === "error" && (
+                              <p role="status">
+                                Couldn’t load 2027 component details.{" "}
+                                <button type="button" onClick={ensureDvDetailLoaded}>Retry</button>
+                              </p>
+                            )}
                             {detail && detail.wrc != null && (
                               <dl>
                                 <div><dt>AVG / OBP / SLG</dt><dd>{slash(detail.avg)} / {slash(detail.obp)} / {slash(detail.slg)}</dd></div>
@@ -4529,7 +4799,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   onChange={(event) => setRankingTeam(event.target.value)}
                 >
                   <option value="ALL">All organizations</option>
-                  {database.teams.map((team) => (
+                  {teams.map((team) => (
                     <option value={team.abbr} key={team.abbr}>
                       {team.name}
                     </option>
@@ -4583,7 +4853,17 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 </Link>
             </details>
             <div className="ranking-results-bar">
-              <p role="status">{rankingsFiltered ? `${rankedPlayers.length.toLocaleString("en-US")} matching ${rankedPlayers.length === 1 ? "player" : "players"}` : "Top 100 shown by default. Search all players."} <span>Ranks are league-wide.</span></p>
+              <p role="status">
+                {rankingsFiltered ? `${rankedPlayers.length.toLocaleString("en-US")} matching ${rankedPlayers.length === 1 ? "player" : "players"}` : "Top 100 shown by default. Search all players."}{" "}
+                <span>Ranks are league-wide.</span>
+                {rankingsFiltered && dataStatus === "loading" && " Loading full player database…"}
+                {rankingsFiltered && dataStatus === "error" && (
+                  <>
+                    {" Couldn’t load full player database. "}
+                    <button type="button" onClick={retryFullData}>Retry</button>
+                  </>
+                )}
+              </p>
               {rankingsFiltered && <button type="button" onClick={clearRankingFilters}>Clear filters</button>}
               <div className="ranking-display" role="group" aria-label="Ranking display">
                 {(["compact", "detailed"] as const).map((display) => <button key={display} type="button" aria-pressed={rankingDisplay === display} onClick={() => setRankingDisplay(display)}>{display === "compact" ? "Compact" : "Detailed"}</button>)}
@@ -4724,8 +5004,8 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   </p>
                   <p className="method-byline">
                     Model snapshot · {(
-                      database.meta.mlbCount + database.meta.prospectCount
-                    ).toLocaleString()} players · Data as of {prettyDate(database.meta.refreshed)}
+                      databaseMeta.mlbCount + databaseMeta.prospectCount
+                    ).toLocaleString()} players · Data as of {prettyDate(databaseMeta.refreshed)}
                   </p>
                 </div>
                 <div className="method-hero-actions">
