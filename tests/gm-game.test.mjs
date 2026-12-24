@@ -127,3 +127,30 @@ for(const [team,seed,budget] of [['BOS',42,300],['ATH',73,147],['TBR',91,110]])t
   assert.equal(new Set([...state.signings,...state.market.deals].map(s=>s.pid)).size,state.signings.length+state.market.deals.length);
   console.log(`${team}: rounds ${counts.join('/')}, ${state.signings.length} user signings, ${results[team].mean.toFixed(1)} expected wins, ${game.encodeGame(state).length}-character save`);
 });
+
+test('encodeGame and decodeGame match legacy Buffer UTF-8 base64url wire format for ASCII and non-ASCII saves',()=>{
+  const legacyEncode=obj=>Buffer.from(JSON.stringify(obj),'utf8').toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const asciiState={...game.createGame('BOS',42),journal:[['budget',250],['trade',{partner:'NYY',give:['mlb-1'],get:['mlb-2'],cash:5}]]};
+  const unicodeState={...game.createGame('ATL',77,false),journal:[['bid',{pid:'josé-acuña-⚾-日本語',years:4,total:120}],['trade',{partner:'LAD',give:['shohei-大谷'],get:['mookie-é'],cash:0}]]};
+  for(const state of [asciiState,unicodeState]){
+    const expectedSave=game.gameSave(state);
+    const legacyPayload=legacyEncode(expectedSave);
+    const encoded=game.encodeGame(state);
+    assert.equal(encoded,legacyPayload);
+    assert.deepEqual(game.decodeGame(encoded),expectedSave);
+    assert.deepEqual(game.decodeGame(legacyPayload),expectedSave);
+  }
+  const largeState={...game.createGame('SEA',99),journal:[['note','é'.repeat(30000)]]};
+  const largeEncoded=game.encodeGame(largeState);
+  assert.ok(largeEncoded.length>60000&&largeEncoded.length<=100000);
+  assert.deepEqual(game.decodeGame(largeEncoded),game.gameSave(largeState));
+});
+
+test('decodeGame returns null for non-strings, oversized payloads, invalid base64url, and invalid JSON',()=>{
+  for(const bad of [null,undefined,42,{},[],true]) assert.equal(game.decodeGame(bad),null);
+  assert.equal(game.decodeGame('a'.repeat(100001)),null);
+  for(const bad of ['','not-valid','!!!','%%%','a']) assert.equal(game.decodeGame(bad),null);
+  const invalidJsonPayload=Buffer.from('{not-valid-json','utf8').toString('base64url');
+  assert.equal(game.decodeGame(invalidJsonPayload),null);
+});
+

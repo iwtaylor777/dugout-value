@@ -237,6 +237,27 @@ test('share links round-trip', () => {
   assert.equal(g.decodeMoves('not-valid'), null);
 });
 
+test('encodeMoves and decodeMoves match legacy Buffer UTF-8 base64url wire format for ASCII and non-ASCII moves', () => {
+  const legacyEncode = obj => Buffer.from(JSON.stringify(obj), 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const asciiMoves = { team: 'SEA', budget: 210, seed: 99, signings: [{ pid: 'mlb-123', years: 2, total: 30 }], trades: [{ partner: 'BOS', give: ['mlb-1'], get: ['mlb-2'] }] };
+  const unicodeMoves = { team: 'ATL', budget: 245, seed: 77, signings: [{ pid: 'josé-acuña-⚾', years: 5, total: 150 }], trades: [{ partner: 'LAD', give: ['shohei-大谷'], get: ['mookie-é'] }] };
+  for (const moves of [asciiMoves, unicodeMoves]) {
+    const legacyPayload = legacyEncode(moves);
+    const encoded = g.encodeMoves(moves);
+    assert.equal(encoded, legacyPayload);
+    assert.deepEqual(g.decodeMoves(encoded), moves);
+    assert.deepEqual(g.decodeMoves(legacyPayload), moves);
+  }
+});
+
+test('decodeMoves returns null for non-strings, oversized payloads, invalid base64url, and invalid JSON', () => {
+  for (const bad of [null, undefined, 42, {}, [], true]) assert.equal(g.decodeMoves(bad), null);
+  assert.equal(g.decodeMoves('a'.repeat(100001)), null);
+  for (const bad of ['', 'not-valid', '!!!', '%%%', 'a']) assert.equal(g.decodeMoves(bad), null);
+  const invalidJsonPayload = Buffer.from('{not-valid-json', 'utf8').toString('base64url');
+  assert.equal(g.decodeMoves(invalidJsonPayload), null);
+});
+
 test('share decoder rejects malformed, nonfinite and duplicated move data', () => {
   for (const mutation of [
     { signings: [null] }, { trades: [null] }, { budget: -1 }, { seed: 0 },
