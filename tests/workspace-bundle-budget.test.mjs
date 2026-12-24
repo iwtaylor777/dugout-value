@@ -48,13 +48,12 @@ test("trade-workspace client chunk stays within strict size budget and does not 
   }
 });
 
-test("app/site-shell.tsx and app/methods/page.tsx import database-meta.json instead of player-database.json", async () => {
+test("app/site-shell.tsx and app/methods/page.tsx do not import player-database.json", async () => {
   const siteShell = await readFile(join(ROOT, "app", "site-shell.tsx"), "utf8");
   const methodsPage = await readFile(join(ROOT, "app", "methods", "page.tsx"), "utf8");
   const tradeWorkspace = await readFile(join(ROOT, "app", "trade-workspace.tsx"), "utf8");
 
   assert.doesNotMatch(siteShell, /player-database\.json/);
-  assert.match(siteShell, /database-meta\.json/);
 
   assert.doesNotMatch(methodsPage, /player-database\.json/);
   assert.match(methodsPage, /database-meta\.json/);

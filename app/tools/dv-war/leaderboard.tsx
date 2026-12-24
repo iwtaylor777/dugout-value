@@ -48,7 +48,7 @@ export function DvWarLeaderboard() {
       </div>
       <div className="article-table-wrap" tabIndex={0} role="region" aria-label={`DV WAR leaderboard, ${year}`}>
         <table>
-          <caption>{year} hitters with 300+ PA · {rows.length} players</caption>
+          <caption>{year} hitters with at least 300 PA</caption>
           <thead>
             <tr>
               <th scope="col" className="num">#</th>
@@ -64,7 +64,7 @@ export function DvWarLeaderboard() {
             {rows.map((r, i) => (
               <tr key={r.id}>
                 <td className="num">{i + 1}</td>
-                <th scope="row">{r.name}<small className="dv-war-sub">{r.team} · {r.pos}</small></th>
+                <th scope="row">{r.name}<small className="dv-war-sub">{r.team}, {r.pos}</small></th>
                 <td className="num">{r.pa}</td>
                 <td className="num"><strong>{r.dvwar.toFixed(1)}</strong></td>
                 <td className="num">{r.fwar.toFixed(1)}</td>

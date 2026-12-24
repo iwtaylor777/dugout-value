@@ -1,26 +1,25 @@
 import type { Metadata } from "next";
-import { pageMetadata, webPageJsonLd } from "../seo";
+import { glossaryJsonLd, longDate, pageMetadata, webPageJsonLd } from "../seo";
+import { glossary } from "../glossary";
 import { JsonLd } from "../json-ld";
 import Link from "next/link";
 import databaseMeta from "../data/database-meta.json";
-import { Publication, SnapshotNotice } from "../site-shell";
+import { Publication } from "../site-shell";
 import "./methods.css";
 
-export const metadata: Metadata = pageMetadata({ title: "Methods & data", description: "How Dugout Value’s numbers are made: data sources and dates, the surplus-value model, what has been tested, and what is missing.", path: "/methods" });
-
-const longDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+export const metadata: Metadata = pageMetadata({ title: "How Dugout Value projections and trade values work", description: "How Dugout Value calculates surplus value and WAR projections: $11 million per win, 10% yearly discount, data sources, tests and known gaps.", path: "/methods" });
 
 // The dollar figures in DISCOUNT_ROWS and FANGRAPHS_ROWS come from context/MODEL-NUMBERS.md (July 31, 2026 snapshot,
 // model 2026-10-17.1: $12M a win, 30% star premium). "Default settings" there means timingPreference 10 and
 // valuationView "offseason". They are frozen; the prose about the CURRENT defaults (model 2026-10-25.1) is live text.
 
 const FANGRAPHS_ROWS = [
-  { fg: 36, player: "Samuel Basallo", model: "7th", gap: "29 places higher", value: "$177.3M", contract: "Controlled through 2034 · $76.4M salary · 26.9 fWAR", driver: "Years. Counting only seasons through 2031, the end of the published ZiPS series, moves him from 7th to 16th of the 50." },
-  { fg: 41, player: "Michael Harris II", model: "12th", gap: "29 places higher", value: "$160.7M", contract: "Controlled through 2032 · $76.0M salary · 22.7 fWAR (3.8 a year)", driver: "Not isolated. None of the four tests below moves him more than two places. The database holds no FanGraphs dollar figures, so I can’t say why." },
-  { fg: 21, player: "Yoshinobu Yamamoto", model: "48th", gap: "27 places lower", value: "$18.5M", contract: "Controlled through 2035 · $285.5M salary · 25.0 fWAR", driver: "Salary. With every salary set to zero he would rank 28th." },
-  { fg: 22, player: "Aaron Judge", model: "49th", gap: "27 places lower", value: "$18.2M", contract: "Controlled through 2031 · $200.0M salary · 17.0 fWAR", driver: "Salary. With every salary set to zero he would rank 19th." },
-  { fg: 14, player: "Cam Schlittler", model: "39th", gap: "25 places lower", value: "$63.6M", contract: "Controlled through 2031 · $21.3M salary · 13.9 fWAR (2.8 a year)", driver: "Not isolated. None of the four tests moves him more than two places toward FanGraphs’ 14th." },
-  { fg: 49, player: "Roman Anthony", model: "24th", gap: "25 places higher", value: "$103.5M", contract: "Controlled through 2034 · $157.4M salary · 26.7 fWAR", driver: "Years, weakly. Counting only seasons through 2031 moves him three places, from 24th to 27th." },
+  { fg: 36, player: "Samuel Basallo", model: "7th", gap: "29 places higher", value: "$177.3M", contract: "Controlled through 2034, $76.4M salary, 26.9 fWAR", driver: "Years. Counting only seasons through 2031, the end of the published ZiPS series, moves him from 7th to 16th of the 50." },
+  { fg: 41, player: "Michael Harris II", model: "12th", gap: "29 places higher", value: "$160.7M", contract: "Controlled through 2032, $76.0M salary, 22.7 fWAR (3.8 a year)", driver: "Not isolated. None of the four tests below moves him more than two places. The database holds no FanGraphs dollar figures, so I can’t say why." },
+  { fg: 21, player: "Yoshinobu Yamamoto", model: "48th", gap: "27 places lower", value: "$18.5M", contract: "Controlled through 2035, $285.5M salary, 25.0 fWAR", driver: "Salary. With every salary set to zero he would rank 28th." },
+  { fg: 22, player: "Aaron Judge", model: "49th", gap: "27 places lower", value: "$18.2M", contract: "Controlled through 2031, $200.0M salary, 17.0 fWAR", driver: "Salary. With every salary set to zero he would rank 19th." },
+  { fg: 14, player: "Cam Schlittler", model: "39th", gap: "25 places lower", value: "$63.6M", contract: "Controlled through 2031, $21.3M salary, 13.9 fWAR (2.8 a year)", driver: "Not isolated. None of the four tests moves him more than two places toward FanGraphs’ 14th." },
+  { fg: 49, player: "Roman Anthony", model: "24th", gap: "25 places higher", value: "$103.5M", contract: "Controlled through 2034, $157.4M salary, 26.7 fWAR", driver: "Years, weakly. Counting only seasons through 2031 moves him three places, from 24th to 27th." },
 ];
 
 const DISCOUNT_ROWS = [
@@ -33,9 +32,8 @@ const DISCOUNT_ROWS = [
 ];
 
 export default function Methods() {
-  return <Publication active="methods"><JsonLd data={webPageJsonLd({ type: "TechArticle", title: "Methods & data", description: "How Dugout Value’s numbers are made: data sources and dates, the surplus-value model, what has been tested, and what is missing.", path: "/methods" })}/>
-    <header className="section-intro"><p className="eyebrow">How the numbers are made</p><h1>Methods & data</h1><p>The trade model does one calculation. It projects a player’s wins, prices each at $11 million (20% more for wins past a star threshold), subtracts his salary, discounts the future 10% a year, and adds up the years his team controls him, starting with 2027. The projections come from FanGraphs. The prices are assumptions. Neither the prices nor the value ranges have been checked against real trades, and this page says so wherever it matters.</p></header>
-    <SnapshotNotice/>
+  return <Publication active="methods"><JsonLd data={[glossaryJsonLd("/methods", glossary), webPageJsonLd({ type: "TechArticle", title: "Methods & data", description: "How Dugout Value’s numbers are made: data sources and dates, the surplus-value model, what has been tested, and what is missing.", path: "/methods" })]}/>
+    <header className="section-intro"><h1>Methods & data</h1><p>The trade model does one calculation. It projects a player’s wins, prices each at $11 million (20% more for wins past a star threshold), subtracts his salary, discounts the future 10% a year, and adds up the years his team controls him, starting with 2027. The projections are Dugout Value’s own, with ZiPS as an option. The price per win was set from 2020–26 free-agent contracts. Neither the prices nor the value ranges have been checked against real trades.</p></header>
     <div className="methods-layout">
       <nav className="methods-toc" aria-label="On this page">
         <a className="top" href="#trade-model">Trade value model</a>
@@ -48,7 +46,7 @@ export default function Methods() {
       </nav>
       <div className="article-body">
         <h2 id="trade-model">Trade value model</h2>
-        <p className="methods-intro">Everything in the four tools comes from this model. The sections below cover where the data comes from, what the model assumes, where it disagrees with FanGraphs, and what has and hasn’t been tested.</p>
+        <p className="methods-intro">The trade builder, trade finder, value rankings and GM mode all use this model.</p>
 
         <section id="data" className="methods-group"><h3>Data & dates</h3>
           <p>The built-in player database was refreshed on <strong>{longDate(databaseMeta.refreshed)}</strong>. It contains {databaseMeta.mlbCount.toLocaleString("en-US")} major league player records and {databaseMeta.prospectCount.toLocaleString("en-US")} prospect records. This is a dated snapshot; it does not update automatically.</p>
@@ -108,8 +106,8 @@ export default function Methods() {
         </section>
 
         <section id="validation" className="methods-group"><h3>What’s been tested</h3>
-          <p>The repository contains a hitter projection audit last run July 21, 2026. A ridge correction failed the stated same-season uncertainty gate and performed worse than future ZiPS on the following-season holdout. It was not deployed. The smaller role-aware adjustment remains a conservative modeling choice. Its measured advantage had an interval that included no improvement. This page reports the audit as it ran on July 21. It hasn’t been rerun since.</p>
-          <p>Three other pieces of research are published. None of them feeds the trade values.</p>
+          <p>The repository contains a hitter projection audit last run July 21, 2026. A ridge correction failed the stated same-season uncertainty gate and performed worse than future ZiPS on the following-season holdout. It was not deployed. The smaller role-aware adjustment remains a conservative modeling choice. Its measured advantage had an interval that included no improvement.</p>
+          <p>These studies are published separately and don’t affect the trade values:</p>
           <ul>
             <li><Link href="/analysis/a-hitters-cold-zone-isnt-a-pitching-plan">A hitter’s cold zone isn’t a pitching plan</Link>: in 2024–25, opponents’ hitter-specific plans lined up with the model at a slope of 0.464 (95% interval 0.391 to 0.537), against 0.027 to 0.098 for shuffled labels. The test of whether that cost hitters anything came back null.</li>
             <li><Link href="/analysis/shapecast-pitch-shape-k-bb">Pitch shape knows something a first half doesn’t</Link>: public pitch traits improved second-half K-BB% forecasts by 2.6% in 2024–25 (95% interval 0.4% to 4.8%). The model’s RMSE was 4.6% higher than ZiPS in the 2025 benchmark.</li>
@@ -121,22 +119,13 @@ export default function Methods() {
 
         <section id="limits" className="methods-group"><h3>What’s missing</h3>
           <p>The tool is a decision aid, not a claim about a club’s private model. It does not fully model team payroll, competitive balance tax, option-year eligibility, service time and 10-and-5 rights, 40-man roster spots, qualifying offers, medical information, or each club’s preferences. Arbitration salaries are model estimates, and the error of that estimate has not been published. Its prospect roster adjustments are rough costs, not a complete 40-man roster simulator.</p>
-          <p>Contract paths with a player option or an opt-out, such as Julio Rodríguez’s and Juan Soto’s, are coded by hand. Refreshes now download to a separate review directory. Contract paths must be checked before those inputs replace the published data.</p>
+          <p>Contract paths with a player option or an opt-out, such as Julio Rodríguez’s and Juan Soto’s, are coded by hand. They are checked before each data update.</p>
           <p>Before using a scenario outside this historical snapshot, verify transactions, injuries, service time, contract options, and trade protections. Editing an input creates a scenario; it does not refresh the underlying database.</p>
         </section>
 
         <section id="glossary"><h2>Key terms</h2>
           <dl className="glossary">
-            <dt>fWAR</dt><dd>FanGraphs wins above replacement. Forecast fWAR estimates future production; it is not production already recorded.</dd>
-            <dt>Surplus value</dt><dd>Modeled production value less employment cost during club control. It is not salary, cash a team receives, or an asking price. In casual copy, trade value.</dd>
-            <dt>Midpoint</dt><dd>The model’s single estimate of a value, before any range. The gap between two midpoints is the model’s answer to a trade.</dd>
-            <dt>Range</dt><dd>The low and high values the model gives for a player or package. It reflects fixed uncertainty allowances, not a probability.</dd>
-            <dt>Roster-spot allowance</dt><dd>The wins a team could get from a roster spot anyway, taken off each forecast before it is priced: 0.5 wins for regulars, 0.2 for relievers.</dd>
-            <dt>July deadline scenario</dt><dd>An optional setting, off by default, that raises the price of the rest-of-2026 wins and adds an October term for top starters. It is disabled after the regular season ends.</dd>
-            <dt>Pending free agent</dt><dd>A major leaguer with no club control after 2026. His surplus value is zero in the default view, and he is left out of the rankings. The offseason Trade finder excludes these players.</dd>
-            <dt>Club control</dt><dd>The years a team can retain a player under the modeled contract and eligibility assumptions.</dd>
-            <dt>Arbitration</dt><dd>A salary-setting process for eligible players. The tool estimates those salaries; it does not know future awards.</dd>
-            <dt>FV</dt><dd>Future Value, a scouting grade. Converting a grade to dollars adds another layer of assumptions.</dd>
+            {glossary.map((g) => <div key={g.id} id={g.id}><dt>{g.term}</dt><dd>{g.definition}</dd></div>)}
           </dl>
         </section>
       </div>
