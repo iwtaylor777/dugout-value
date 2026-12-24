@@ -7,13 +7,13 @@ import { GmMode } from "./gm-mode";
 import { DisclosureLink } from "../../disclosure-link";
 
 const title = "GM mode";
-const description = "Run a team's 2026–27 offseason: set a budget, sign free agents, negotiate with simulated teams, then test your roster over 10,000 simulated seasons.";
-export const metadata: Metadata = pageMetadata({ title, description, path: "/tools/gm" });
+const description = "Free MLB GM simulator. Run a team’s 2026–27 offseason, sign free agents, make trades, then simulate the 2027 season 10,000 times.";
+export const metadata: Metadata = pageMetadata({ title: "MLB GM simulator: run a 2026–27 offseason", description, path: "/tools/gm" });
 
 export default function GmPage() {
   return <Publication active="tools">
     <JsonLd data={webPageJsonLd({ type: "WebApplication", title, description, path: "/tools/gm" })} />
-    <header className="section-intro roster-tool-intro gm-intro"><p className="eyebrow">Your offseason, your call</p><div className="gm-intro-head"><h1>GM mode</h1><nav className="roster-tool-links" aria-label="GM Mode guides"><DisclosureLink target="gm-how-it-works">Game rules</DisclosureLink><Link href="/tools/depth-chart">Depth charts</Link><Link href="/tools/free-agents">Free-agent tracker</Link></nav></div><p>Build a better 2027 roster. Sign free agents, work the trade market, and see whether your moves pay off.</p></header>
+    <header className="section-intro roster-tool-intro gm-intro"><div className="gm-intro-head"><h1>GM mode</h1><nav className="roster-tool-links" aria-label="GM Mode guides"><DisclosureLink target="gm-how-it-works">Game rules</DisclosureLink><Link href="/tools/depth-chart">Depth charts</Link><Link href="/tools/free-agents">Free-agent tracker</Link></nav></div><p>Sign free agents, make trades, then simulate the 2027 season.</p></header>
     <GmMode />
     <details className="dv-war-notes roster-method" id="gm-how-it-works">
       <summary>How the simulation works</summary>

@@ -1,7 +1,7 @@
 // Reconcile the game snapshot with already-reviewed reported deals/decisions.
 // This does not alter the shared player database or turn estimates into reports.
 export const contractNameKey = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/gi, '').toLowerCase();
-const RESOLVED = new Set(['signed', 're-signed', 'opted-in', 'option-exercised', 'qo-accepted']);
+const RESOLVED = new Set(['signed', 're-signed', 'opted-in', 'option-exercised', 'qo-accepted', 'extension']);
 
 export function withReportedGmContract(player, reported, projection, firstYear = 2027) {
   if (player.kind !== 'mlb' || !reported || !RESOLVED.has(reported.outcome)

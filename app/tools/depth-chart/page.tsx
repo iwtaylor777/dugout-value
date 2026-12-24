@@ -6,13 +6,13 @@ import { Publication } from "../../site-shell";
 import { DepthChart } from "./depth-chart";
 
 const title = "Depth charts";
-const description = "Build a team's 2027 depth chart from Dugout Value projections, change playing time and rosters, and see how its projected WAR and rank move. Free agents who would add the most are highlighted by position.";
-export const metadata: Metadata = pageMetadata({ title, description, path: "/tools/depth-chart" });
+const description = "Projected 2027 depth charts for all 30 MLB teams, with signings and trades applied. Change the roster to see its WAR, rank and payroll move.";
+export const metadata: Metadata = pageMetadata({ title: "2027 MLB depth charts and projected WAR", description, path: "/tools/depth-chart" });
 
 export default function DepthChartPage() {
   return <Publication active="tools">
     <JsonLd data={webPageJsonLd({ type: "WebApplication", title, description, path: "/tools/depth-chart" })} />
-    <header className="section-intro roster-tool-intro dc-intro"><p className="eyebrow">2027 roster planner</p><h1>Depth charts</h1><p>Build your team’s roster, adjust playing time, and see the effect on projected WAR and payroll.</p><nav className="roster-tool-links" aria-label="Related tools"><Link href="/tools/free-agents">Free-agent tracker</Link><Link href="/tools/trade">Trade builder</Link></nav></header>
+    <header className="section-intro roster-tool-intro dc-intro"><h1>Depth charts</h1><p>Change a roster to see its projected WAR and payroll.</p><nav className="roster-tool-links" aria-label="Related tools"><Link href="/tools/free-agents">Free-agent tracker</Link><Link href="/tools/trade">Trade builder</Link></nav></header>
     <DepthChart />
     <details className="dv-war-notes roster-method dc-methods">
       <summary>How this works</summary>
