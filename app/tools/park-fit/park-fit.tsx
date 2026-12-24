@@ -42,11 +42,11 @@ function PlayList({ switches, from, to, points }: { switches: Switch[]; from: Pa
               <span>{signed(runs, 1)} runs on this ball</span>
               <a href={`https://baseballsavant.mlb.com/sporty-videos?playId=${play.id}`}>Watch {dateLabel.format(new Date(play.date))} play ↗</a>
             </div>
-            <small>Recorded {recorded[play.result] ?? play.result.replaceAll("_", " ")} · {play.ev.toFixed(1)} mph · {play.la}°{play.distance == null ? "" : ` · ${play.distance} ft`}</small>
+            <small>Recorded {recorded[play.result] ?? play.result.replaceAll("_", " ")}, {play.ev.toFixed(1)} mph, {play.la}°{play.distance == null ? "" : `, ${play.distance} ft`}</small>
             <div className="park-fit-odds">
               <span>In play at {staysAt.name}</span>
               <div className="park-fit-odds-bar" aria-hidden="true">{chances.map((p, i) => <span key={i} style={{ flexGrow: p }} />)}</div>
-              <small>{chances.map((p, i) => `${Math.round(p * 100)}% ${outcomeLabels[i].toLowerCase()}`).join(" · ")}</small>
+              <small>{chances.map((p, i) => `${Math.round(p * 100)}% ${outcomeLabels[i].toLowerCase()}`).join(", ")}</small>
             </div>
           </li>)}</ol>
           {count > 6 && <button className="park-fit-button" type="button" aria-expanded={expanded} aria-controls="park-fit-ledger" onClick={() => setExpanded(value => !value)}>{expanded ? "Show fewer plays" : `Show all ${count} changed plays`}</button>}
@@ -91,7 +91,7 @@ function Replay({ profile, parks, from, to, pa, mode, onDestination }: {
         {[{ stadium: from, estimate: result.base }, { stadium: to, estimate: result.target }].map(({ stadium, estimate }, i) => {
           return <div key={stadium.id} className={i ? "park-fit-destination-line" : undefined}>
             <small>{i ? "Destination replay" : "Reference replay"}</small><strong>{stadium.name}</strong>
-            <span>{battingLine(estimate.slash)} · {estimate.woba.toFixed(3).replace(/^0/, "")} wOBA</span>
+            <span>{battingLine(estimate.slash)}, {estimate.woba.toFixed(3).replace(/^0/, "")} wOBA</span>
             <dl aria-label="Expected hits">{estimate.hits.map((n, j) => <div key={j}><dt>{["1B", "2B", "3B", "HR"][j]}</dt><dd>{(n * result.scale).toFixed(1)}</dd></div>)}</dl>
           </div>;
         })}
@@ -197,7 +197,7 @@ export function ParkFit() {
           <button type="button" className="park-fit-button" disabled={!ready} onClick={copyLink}>Copy replay link</button>
           <span role="status">{share.startsWith("http") ? <a href={share}>Open share link</a> : share}</span>
         </div>
-        {ready && <p className="park-fit-note"><strong>Actual {profile.year} line</strong> {battingLine(profile.actual.slash)} · {profile.actual.hits[3]} HR in {profile.samplePa} PA. He took {profile.homePa} of {profile.totalHomePa} home PA at {parks.find(park => park.id === profile.home)?.name}, the default reference.</p>}
+        {ready && <p className="park-fit-note"><strong>Actual {profile.year} line</strong> {battingLine(profile.actual.slash)}, {profile.actual.hits[3]} HR in {profile.samplePa} PA. He took {profile.homePa} of {profile.totalHomePa} home PA at {parks.find(park => park.id === profile.home)?.name}, the default reference.</p>}
         <p className="park-fit-note">The replay uses {pa / 2} home PA from the selected year’s contact and keeps the other {pa / 2} at the hitter’s observed road rates.</p>
       </section>
       {ready && from ? <Replay key={`${year}-${player}-${from.id}-${to.id}-${mode}`} profile={profile} parks={parks} from={from} to={to} pa={pa} mode={mode} onDestination={setDestination} />

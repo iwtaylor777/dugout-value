@@ -59,7 +59,7 @@ export function SprayChart({ from, to, points, switches, onSelect }: {
         <span><i className="park-fit-legend-wall" /> {from.name}</span>
         <span><i className="park-fit-legend-wall destination" /> {to.name}</span>
         <span className="park-fit-gain">● HR gained</span><span className="park-fit-loss">◆ HR lost</span>
-        <small className="park-fit-annotation">{active ? `${dateLabel.format(new Date(active.play.date))} · ${active.play.ev.toFixed(1)} mph · ${signed(active.runs, 1)} estimated runs` : "Select a marker to see the play and video."}</small>
+        <small className="park-fit-annotation">{active ? `${dateLabel.format(new Date(active.play.date))}, ${active.play.ev.toFixed(1)} mph, ${signed(active.runs, 1)} estimated runs` : "Select a marker to see the play and video."}</small>
         <small>Outlines connect five Savant fence measurements. Dots use direction and distance from the original play.</small>
       </figcaption>
     </figure>

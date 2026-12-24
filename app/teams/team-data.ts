@@ -1,10 +1,10 @@
-import depth from "../data/depth-chart.json";
 import gmSim from "../data/gm-sim.json";
-import payrollData from "../data/team-payroll.json";
-import database from "../data/player-database.json";
-import { allocate } from "../../lib/depth-chart.mjs";
-import { initialSettings, valuePlayer } from "../../lib/value-model.mjs";
+import { allocate, POSITIONS, rosterChanges } from "../../lib/depth-chart.mjs";
+import type { RosterChange } from "../../lib/depth-chart.mjs";
+import { cbt, changes, depthPlayers, payrollMoves, rosterOf, rostersUpdated, teamOf, teamPayroll } from "../current-rosters";
+import { getAllPlayers } from "../players/directory";
 
+export type TeamMove = { id: string; name: string; text: string; date: string | null; source: string | null };
 export type TeamSummary = {
   abbr: string;
   slug: string;
@@ -16,106 +16,76 @@ export type TeamSummary = {
   warRank: number;
   cbt2026: number;
   cbt2027: number;
-  guaranteedAav2027: number;
-  arb2027: number;
-  topWarPlayers: { id: string; name: string; pos: string; war2027: number }[];
-  topSurplusAssets: { id: string; name: string; pos: string; surplus: number; controlThrough: number | null; kind: string }[];
+  arrivals: TeamMove[];
+  departures: TeamMove[];
+  /** The main projected players at each position, with the group's total. */
+  positions: { pos: string; rank: number; war: number; leaders: { id: string; name: string }[] }[];
+  topSurplusAssets: { id: string; name: string; pos: string; surplus: number; controlThrough: number | null }[];
 };
 
-export const teamSlug = (name: string) =>
-  name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const teamSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-type GmTeamInfo = { name: string; league: string; division: string; cbt2026: number; cbt2027: number };
-type PayrollInfo = { cbt2026: number; cbt2027: number; guaranteedAav2027: number; arb2027: number };
-
+type GmTeamInfo = { name: string; league: string; division: string };
 const gmTeams = gmSim.teams as Record<string, GmTeamInfo>;
-const payrollTeams = payrollData.cbt.teams as Record<string, PayrollInfo>;
+const nameOf = (abbr: string | null) => (abbr ? gmTeams[abbr]?.name ?? abbr : "");
+
+const moveText = (c: RosterChange, joined: boolean) =>
+  c.kind === "signed" ? (joined ? "Signed as a free agent" : `Signed with the ${nameOf(c.to)}`)
+  : c.kind === "dfa" ? "Designated for assignment"
+  : c.kind === "waiver-claim" ? (joined ? `Claimed off waivers from the ${nameOf(c.from)}` : `Claimed off waivers by the ${nameOf(c.to)}`)
+  : joined ? `Acquired from the ${nameOf(c.from)}` : `Traded to the ${nameOf(c.to)}`;
+const describe = (rows: (RosterChange & { p: { pid: string; n: string } })[], joined: boolean): TeamMove[] =>
+  rows.map((m) => ({ id: m.p.pid, name: m.p.n, text: moveText(m, joined), date: m.date ?? null, source: m.source ?? null }));
 
 let cachedTeams: TeamSummary[] | null = null;
 
 export function getAllTeams(): TeamSummary[] {
   if (cachedTeams) return cachedTeams;
-
-  const byTeam = new Map<string, typeof depth.players>();
-  for (const p of depth.players) {
-    if (!p.t || p.fa) continue;
-    const arr = byTeam.get(p.t) ?? [];
-    arr.push(p);
-    byTeam.set(p.t, arr);
-  }
+  const allocations = new Map(Object.keys(gmTeams).map((abbr) => [abbr, allocate(rosterOf(abbr))]));
+  const leagueMean = [...allocations.values()].reduce((sum, a) => sum + a.total, 0) / allocations.size;
+  const players = getAllPlayers();
 
   const raw = Object.entries(gmTeams).map(([abbr, info]) => {
-    const roster = byTeam.get(abbr) ?? [];
-    const alloc = allocate(roster as Parameters<typeof allocate>[0]);
-    const projectedWar = alloc.total;
-    const projectedWins = Math.round(47.7 + projectedWar);
-    const pay = payrollTeams[abbr] ?? { cbt2026: info.cbt2026, cbt2027: info.cbt2027, guaranteedAav2027: 0, arb2027: 0 };
-
-    const teamDbPlayers = database.players.filter((p) => p.team === abbr);
-
-    const topWarPlayers = teamDbPlayers
-      .map((p) => {
-        const s27 = p.seasons?.find((s) => s.year === 2027);
-        return { id: p.id, name: p.name, pos: p.position || p.depthPosition || "—", war2027: s27?.war ?? 0 };
-      })
-      .filter((p) => p.war2027 > 0)
-      .sort((a, b) => b.war2027 - a.war2027)
-      .slice(0, 8);
-
-    const topSurplusAssets = teamDbPlayers
-      .map((p) => {
-        const est = valuePlayer(p, initialSettings, database);
-        return {
-          id: p.id,
-          name: p.name,
-          pos: p.kind === "prospect" ? `Prospect (${p.position || "—"})` : p.position || "—",
-          surplus: est.total ?? 0,
-          controlThrough: est.controlThrough ?? null,
-          kind: p.kind,
-        };
-      })
-      .sort((a, b) => b.surplus - a.surplus)
-      .slice(0, 8);
-
+    const alloc = allocations.get(abbr)!;
+    const pay = teamPayroll[abbr];
+    const moves = rosterChanges(depthPlayers, abbr, teamOf, changes);
     return {
       abbr,
       slug: teamSlug(info.name),
       name: info.name,
       league: info.league,
       division: info.division,
-      projectedWar,
-      projectedWins,
+      projectedWar: alloc.total,
+      // The same scale GM mode uses: 81 wins for an average roster, so the league adds up to a .500 record.
+      projectedWins: Math.round(81 + alloc.total - leagueMean),
       warRank: 0,
       cbt2026: pay.cbt2026,
-      cbt2027: pay.cbt2027,
-      guaranteedAav2027: pay.guaranteedAav2027,
-      arb2027: pay.arb2027,
-      topWarPlayers,
-      topSurplusAssets,
+      cbt2027: pay.cbt2027 + payrollMoves(abbr),
+      arrivals: describe(moves.arrivals, true),
+      departures: describe(moves.departures, false),
+      positions: POSITIONS.map((pos) => {
+        const slot = alloc.positions[pos];
+        const count = pos === "SP" ? 5 : pos === "RP" ? 3 : 1;
+        // Starters who also cover relief innings are listed with the rotation only.
+        const rows = pos === "RP" ? slot.rows.filter((r) => r.p.e.includes("RP")) : slot.rows;
+        const order = pos === "SP" || pos === "RP" ? "war" : "pt";
+        return {
+          pos,
+          war: slot.war,
+          rank: 1 + [...allocations.values()].filter((a) => a.positions[pos].war > slot.war).length,
+          leaders: [...rows].sort((a, b) => b[order] - a[order]).slice(0, count).map((r) => ({ id: r.p.pid, name: r.p.n })),
+        };
+      }),
+      topSurplusAssets: players.filter((p) => p.team === abbr && p.surplus > 0).sort((a, b) => b.surplus - a.surplus).slice(0, 8)
+        .map((p) => ({ id: p.id, name: p.name, pos: p.position, surplus: p.surplus, controlThrough: p.controlThrough })),
     };
   });
-
-  const sorted = [...raw].sort((a, b) => b.projectedWar - a.projectedWar);
-  sorted.forEach((team, index) => {
-    team.warRank = index + 1;
-  });
-
-  cachedTeams = sorted;
+  cachedTeams = raw.sort((a, b) => b.projectedWar - a.projectedWar);
+  cachedTeams.forEach((team, index) => { team.warRank = index + 1; });
   return cachedTeams;
 }
 
-export function getTeamBySlug(slug: string): TeamSummary | null {
-  return getAllTeams().find((t) => t.slug === slug) ?? null;
-}
+export const getTeamBySlug = (slug: string) => getAllTeams().find((t) => t.slug === slug) ?? null;
+export const getTeamByAbbr = (abbr: string | null | undefined) => (abbr ? getAllTeams().find((t) => t.abbr === abbr) ?? null : null);
 
-export function getTeamSlugByAbbr(abbr: string | null | undefined): string | null {
-  if (!abbr) return null;
-  const team = getAllTeams().find((t) => t.abbr === abbr);
-  return team?.slug ?? null;
-}
-
-export const teamDataMeta = {
-  depthBuilt: depth.meta.built,
-  payrollChecked: payrollData.cbt.checked,
-  dbRefreshed: database.meta.refreshed,
-};
+export const teamDataMeta = { updated: rostersUpdated, payrollChecked: cbt.checked };
