@@ -22,7 +22,7 @@ export type DirectoryRow = {
   position: string;
   kind: string;
   war2027: number | null;
-  surplus: number;
+  surplus: number | null;
   controlThrough: number | null;
   isFreeAgent: boolean;
 };
@@ -205,9 +205,9 @@ export function PlayerDirectoryTable({ players }: { players: DirectoryRow[] }) {
                 <td>{p.teamSlug ? <Link href={`/teams/${p.teamSlug}`}>{p.team}</Link> : (p.team ?? "—")}</td>
                 <td>{p.position}</td>
                 <td className="num">{p.war2027 != null ? p.war2027.toFixed(1) : "—"}</td>
-                <td className="num"><strong>{money(p.surplus)}</strong></td>
+                <td className="num">{p.surplus != null ? <strong>{money(p.surplus)}</strong> : "—"}</td>
                 <td className="num">
-                  {p.isFreeAgent ? "2026–27 FA" : p.controlThrough ? `Thru ${p.controlThrough}` : "—"}
+                  {p.isFreeAgent ? "Free agent" : p.controlThrough ?? "—"}
                 </td>
               </tr>
             ))}

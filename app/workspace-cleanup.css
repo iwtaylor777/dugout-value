@@ -1,25 +1,22 @@
 /* Match the quieter offseason tools without changing valuation logic. */
-.tool-workspace:is(.workspace-trade, .workspace-projections) .page { padding-top: 26px; }
-.tool-workspace:is(.workspace-trade, .workspace-projections) .intro { margin-bottom: 14px; }
-.tool-workspace:is(.workspace-trade, .workspace-projections) .intro h1 { font: 400 clamp(30px, 3.5vw, 40px)/1.15 Georgia, serif; letter-spacing: -.7px; }
-.tool-workspace:is(.workspace-trade, .workspace-projections) .lede { font-size: 16px; max-width: 80ch; }
-.tool-workspace:is(.workspace-trade, .workspace-projections) .workspace-bar { order: 0; margin-bottom: 18px; align-items: center; }
-.tool-workspace:is(.workspace-trade, .workspace-projections) .workspace-tabs a { min-height: 44px; font-size: 14px; }
+.tool-workspace .page { padding-top: 26px; }
+.tool-workspace .intro { margin-bottom: 14px; }
+.tool-workspace .intro h1 { font: 400 clamp(30px, 3.5vw, 40px)/1.15 Georgia, serif; letter-spacing: -.7px; }
+.tool-workspace .lede { font-size: 16px; max-width: 80ch; }
+.tool-workspace .workspace-bar { order: 0; margin-bottom: 18px; align-items: center; }
+.tool-workspace .workspace-tabs a { min-height: 44px; font-size: 14px; }
 .tool-workspace .toolbar-button { min-height: 44px; }
-.workspace-trade .builder-primary-controls { padding: 14px 16px; background: #eee8d9; border: 1px solid #d6cdbb; border-radius: 6px; gap: 8px 24px; }
+.workspace-trade .builder-primary-controls { padding: 14px 16px; background: #eee8d9; border: 0; border-radius: 6px; gap: 8px 24px; }
 .workspace-trade .builder-primary-controls p { margin: 0; }
 .workspace-trade .builder-primary-controls a { color: #8b4233; font-size: 14px; min-height: 44px; display: flex; align-items: center; margin-left: auto; }
 .workspace-trade .tool-data-note { padding: 10px 0; }
 .workspace-trade .trade-shell { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .workspace-trade .trade-board { border: 0; box-shadow: none; background: transparent; overflow: visible; }
 .workspace-trade .trade-sides { gap: 18px; }
-.workspace-trade .trade-side { min-width: 0; padding: 18px; background: #fffdf6; border: 1px solid #c9d2c5; border-top: 4px solid #6d8977; border-radius: 6px; }
-.workspace-trade .right-side { border-color: #c6d2d8; border-top-color: #688393; }
+.workspace-trade .trade-side { min-width: 0; padding: 18px; background: #fffdf6; border: 0; border-radius: 6px; }
 .workspace-trade .side-heading { gap: 12px; flex-wrap: wrap; }
 .workspace-trade .side-heading > div { flex: 1 1 200px; min-width: 0; }
 .workspace-trade .side-heading .team-select { max-width: 100%; width: 100%; min-height: 44px; font-size: 16px; }
-.workspace-trade .side-heading > strong { color: #355e4c; }
-.workspace-trade .right-side .side-heading > strong { color: #34536a; }
 .workspace-trade .side-heading small { font-size: 13px; color: #55605f; }
 .workspace-trade .player-stack { gap: 10px; }
 .workspace-trade .player-card { border-radius: 5px; box-shadow: none; }
@@ -37,7 +34,7 @@
 .workspace-trade .editor { position: static; box-shadow: none; }
 .workspace-trade .cash-row { flex-wrap: wrap; gap: 8px; }
 .workspace-projections .projections-panel { border: 0; box-shadow: none; background: transparent; overflow: visible; }
-.workspace-projections .projection-filters { grid-template-columns: minmax(180px, 1.4fr) repeat(4, minmax(0, 1fr)); padding: 16px; background: #eee8d9; border: 1px solid #d6cdbb; border-radius: 6px; gap: 14px; }
+.workspace-projections .projection-filters { grid-template-columns: minmax(180px, 1.4fr) repeat(4, minmax(0, 1fr)); padding: 16px; background: #eee8d9; border: 0; border-radius: 6px; gap: 14px; }
 .workspace-projections .projection-filters label { min-width: 0; }
 .workspace-projections .projection-context .tool-data-note { padding: 10px 0 4px; }
 .workspace-projections .tool-caveat { padding: 0 0 10px; }
@@ -95,3 +92,20 @@
   .workspace-projections .projection-detail { max-width: calc(100vw - 64px); }
   .workspace-projections .projection-filters { padding: 12px; gap: 12px; }
 }
+
+/* One box deep: panels carry the surface, and what sits inside them has no frame of its own. */
+.tool-workspace .player-card { position: relative; border: 0; border-bottom: 1px solid #e3dccb; border-radius: 0; background: transparent; }
+.tool-workspace .player-card .player-main { padding-right: 52px; }
+.tool-workspace .player-card .remove-button { position: absolute; top: 6px; right: 0; margin: 0; }
+.tool-workspace :is(.cash-row, .trade-cash, .cash-field) { border: 0; padding-left: 0; padding-right: 0; }
+.tool-workspace .discovery-panel, .tool-workspace .rankings-panel { border: 0; background: transparent; overflow: visible; }
+.tool-workspace .discovery-controls, .tool-workspace .ranking-filters { background: #eee8d9; border: 0; border-radius: 6px; padding: 16px; gap: 14px; }
+.tool-workspace .tool-help { border: 0; background: transparent; }
+.tool-workspace .tool-help, .tool-workspace .tool-help > summary, .tool-workspace .ranking-context .tool-data-note { padding-left: 0; padding-right: 0; }
+.tool-workspace .tool-help > summary { padding-top: 10px; padding-bottom: 10px; }
+.tool-workspace .discovery-panel .tool-data-note, .tool-workspace .ranking-context { padding: 10px 0 0; border: 0; background: transparent; }
+.tool-workspace .discovery-columns { border: 0; gap: 28px; }
+.tool-workspace :is(.need-board, .target-board) { border: 0; padding: 14px 0; background: transparent; }
+.tool-workspace .discovery-section-title { display: block; }
+.tool-workspace .ranking-type > div { padding: 0; border: 0; background: transparent; gap: 0; }
+.tool-workspace .ranking-results-bar { padding: 10px 0; border: 0; background: transparent; }

@@ -6,7 +6,6 @@ const FIG = "/analysis/attackability";
 /** The compact evidence panel shown beside the article on the home page. */
 const featurePanel = (
   <div className="evidence-panel">
-    <p className="eyebrow">Opponents’ plans vs. the Attackability model · 2024–25</p>
     <h3>Plans lined up with the model.<br />No outcome effect detected.</h3>
     <div className="evidence-result">
       <span>Slope of opponents’ hitter-specific plans on the model’s feasible move</span>

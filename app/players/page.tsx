@@ -3,94 +3,50 @@ import Link from "next/link";
 import { pageMetadata, SITE_URL, webPageJsonLd } from "../seo";
 import { JsonLd } from "../json-ld";
 import { Publication } from "../site-shell";
-import { getProfile, modelContext, money, profiles } from "./profiles";
-import { getPlayerDirectory } from "./directory";
-import { getTeamSlugByAbbr } from "../teams/team-data";
+import { getAllPlayers } from "./directory";
+import { getTeamByAbbr, teamDataMeta } from "../teams/team-data";
 import { PlayerDirectoryTable } from "./player-directory-table";
 
-const title = "MLB player projections & trade values";
-const description = "2027 MLB projections, estimated trade surplus values, and free-agent contract valuations across the full player pool, plus in-depth model case studies.";
+const title = "2027 MLB player projections and trade values";
+const description = "2027 WAR projections and estimated surplus value across the full MLB player and prospect pool, ranked by surplus value.";
 
 export const metadata: Metadata = pageMetadata({ title, description, path: "/players" });
 
 export default function Players() {
-  const directory = getPlayerDirectory();
-  const rows = directory.map((p) => ({
-    slug: p.slug,
-    id: p.id,
-    name: p.name,
-    team: p.team,
-    teamSlug: getTeamSlugByAbbr(p.team),
-    position: p.position,
-    kind: p.kind,
-    war2027: p.war2027,
-    surplus: p.surplus,
-    controlThrough: p.controlThrough,
-    isFreeAgent: p.isFreeAgent,
-  }));
+  const directory = [...getAllPlayers()].sort((a, b) => b.surplus - a.surplus || (b.war2027 ?? -99) - (a.war2027 ?? -99) || a.name.localeCompare(b.name));
+  const rows = directory.map((p) => {
+    const teamInfo = getTeamByAbbr(p.team);
+    return {
+      slug: p.slug,
+      id: p.id,
+      name: p.name,
+      team: p.freeAgent?.status === "available" ? "Free agent" : (teamInfo?.name ?? p.team),
+      teamSlug: p.freeAgent?.status === "available" ? null : (teamInfo?.slug ?? null),
+      position: p.position,
+      kind: p.kind,
+      war2027: p.war2027,
+      surplus: p.freeAgent && p.freeAgent.status !== "staying" ? null : p.surplus,
+      controlThrough: p.freeAgent ? null : p.controlThrough,
+      isFreeAgent: p.freeAgent?.status === "available",
+    };
+  });
   return (
     <Publication>
       <JsonLd
         data={{
-          ...webPageJsonLd({ type: "CollectionPage", title, description, path: "/players" }),
+          ...webPageJsonLd({ type: "CollectionPage", title, description, path: "/players", dateModified: teamDataMeta.updated }),
           mainEntity: {
             "@type": "ItemList",
-            itemListElement: directory.slice(0, 50).map((p, i) => ({
-              "@type": "ListItem",
-              position: i + 1,
-              url: `${SITE_URL}/players/${p.slug}`,
-              name: `${p.name} 2027 projection & trade value`,
-            })),
+            itemListElement: directory.slice(0, 50).map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE_URL}/players/${p.slug}`, name: p.name })),
           },
         }}
       />
       <header className="section-intro">
-        <p className="eyebrow">Player directory &amp; case studies</p>
-        <h1>MLB player projections &amp; trade values</h1>
-        <p>
-          Explore 2027 projections, contract control, and estimated trade surplus value across all {directory.length.toLocaleString("en-US")} MLB players, prospects, and free agents, plus three in-depth model case studies. Player data refreshed {modelContext.playerDataAsOf}.
-        </p>
+        <h1>Players</h1>
+        <p>2027 projections and <Link href="/methods/surplus-value">surplus value</Link> across all {directory.length.toLocaleString("en-US")} MLB players, prospects, and free agents.</p>
       </header>
-
-      <section aria-labelledby="case-studies-heading">
-        <div className="section-heading">
-          <h2 id="case-studies-heading">Featured model case studies</h2>
-          <Link href="/methods">Methods &amp; data →</Link>
-        </div>
-        <div className="article-index" style={{ paddingBottom: "24px" }}>
-          {profiles.map((profile) => {
-            const entry = getProfile(profile.id);
-            if (!entry) return null;
-            return (
-              <article key={profile.id}>
-                <div>
-                  <h2><Link href={`/players/${profile.id}`}>{profile.name}</Link></h2>
-                  <p>{profile.deck}</p>
-                  <p className="story-meta">Default offseason estimate: {money(entry.estimate.total)} · 2027 onward</p>
-                </div>
-                <Link className="index-arrow" href={`/players/${profile.id}`} aria-label={`Read ${profile.name} case study`}>↗</Link>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      <section aria-labelledby="directory-heading" style={{ marginTop: "24px" }}>
-        <div className="section-heading">
-          <h2 id="directory-heading">All {directory.length.toLocaleString("en-US")} players &amp; prospects</h2>
-          <Link href="/tools/rankings">Full value rankings →</Link>
-        </div>
-        <PlayerDirectoryTable players={rows} />
-      </section>
-
-      <aside className="editorial-principle">
-        <p>The model’s dollar values are estimates derived from public projections and contract schedules, not club valuations. You can adjust every assumption in the trade builder.</p>
-        <p className="section-links">
-          <Link className="text-link" href="/tools/trade">Open trade builder →</Link>
-          <Link className="text-link" href="/tools/projections">All 1,447 projections →</Link>
-          <Link className="text-link" href="/methods">Read the methods →</Link>
-        </p>
-      </aside>
+      <PlayerDirectoryTable players={rows} />
+      <p className="page-end-link"><Link className="text-link" href="/tools/projections">Search all player projections →</Link></p>
     </Publication>
   );
 }

@@ -22,7 +22,6 @@ export type TeamSurplusRow = {
   pos: string;
   surplus: number;
   controlThrough: number | null;
-  kind: string;
   playerSlug: string | null;
 };
 
@@ -86,9 +85,9 @@ export function TeamSurplusTable({ rows }: { rows: TeamSurplusRow[] }) {
           <thead>
             <tr>
               <th scope="col">Player</th>
-              <th scope="col">Role / Pos</th>
-              <th scope="col" className="num">Control through</th>
-              <th scope="col" className="num">Est. surplus value</th>
+              <th scope="col">Position</th>
+              <th scope="col" className="num">Controlled through</th>
+              <th scope="col" className="num"><Link href="/methods/surplus-value">Surplus value</Link></th>
             </tr>
           </thead>
           <tbody>

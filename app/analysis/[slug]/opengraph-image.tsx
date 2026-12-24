@@ -15,7 +15,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const title = article?.title ?? "Baseball analysis & tools";
   const category = article?.category ?? "Analysis";
   const summary = article?.summary ?? "Independent baseball research and interactive tools.";
-  const meta = article ? `By ${article.author} · ${article.dateLabel} · ${article.readTime}` : "dugoutvalue.com";
+  const meta = article ? `By ${article.author}, ${article.dateLabel}, ${article.readTime}` : "dugoutvalue.com";
 
   return new ImageResponse(
     (
