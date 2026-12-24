@@ -15,6 +15,8 @@ import {
   rankingsUrl,
   tradeBuilderUrl,
 } from "../lib/tool-links.mjs";
+import { teamsFor } from "../lib/depth-chart.mjs";
+import { withDvProjection } from "../lib/dv-overlay.mjs";
 import { initialSettings, valuePlayer } from "../lib/value-model.mjs";
 
 const slugMap = JSON.parse(
@@ -75,48 +77,68 @@ test("playerProfileHref resolves directory players to /players/<slug> and falls 
 });
 
 test("static player-profile-slugs.json stays in sync with player directory and profiles", () => {
-  const database = JSON.parse(
-    fs.readFileSync(new URL("../app/data/player-database.json", import.meta.url), "utf8"),
-  );
-  const faTracker = JSON.parse(
-    fs.readFileSync(new URL("../app/data/free-agent-tracker.json", import.meta.url), "utf8"),
-  );
+  const read = (f) => JSON.parse(fs.readFileSync(new URL(`../app/data/${f}`, import.meta.url), "utf8"));
+  const database = read("player-database.json");
+  const faTracker = read("free-agent-tracker.json");
+  const dv = read("dv-projections.json").players;
+  const depth = read("depth-chart.json");
+  const signings = read("free-agent-signings.json");
+  const trades = read("trades.json").trades;
   const toSlug = (name) =>
     name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const nameKey = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/gi, "").toLowerCase();
 
-  const valued = database.players.map((p) => ({
-    p,
-    est: valuePlayer(p, initialSettings, database),
-    s27: p.seasons?.find((s) => s.year === 2027)?.war ?? null,
-  }));
-  const pickedIds = new Set();
-  const picked = [];
-  for (const item of [...valued].sort((a, b) => (b.est.total ?? 0) - (a.est.total ?? 0))) {
-    if (picked.length >= 90) break;
-    if (!pickedIds.has(item.p.id)) { pickedIds.add(item.p.id); picked.push(item); }
-  }
-  for (const item of [...valued].sort((a, b) => (b.s27 ?? 0) - (a.s27 ?? 0))) {
-    if (picked.length >= 120) break;
-    if (!pickedIds.has(item.p.id)) { pickedIds.add(item.p.id); picked.push(item); }
-  }
-  for (const fa of [...faTracker.players].sort((a, b) => (b.total ?? 0) - (a.total ?? 0)).slice(0, 45)) {
-    if (picked.length >= 150) break;
-    if (pickedIds.has(fa.id)) continue;
-    const match = valued.find((v) => v.p.id === fa.id);
-    if (match) { pickedIds.add(match.p.id); picked.push(match); }
-  }
+  const { team: teamOf, freeAgents } = teamsFor(depth.players, faTracker, signings.entries, trades);
+  const byIdTeam = new Map(depth.players.map((p) => [p.pid, freeAgents.has(p.i) ? null : teamOf.get(p.i) ?? null]));
+  const prospectMoves = new Map(trades.flatMap((t) => t.moves.map((m) => [m.pid ?? nameKey(m.player), m.to])));
+  const currentTeam = (p) =>
+    byIdTeam.has(p.id) ? byIdTeam.get(p.id) : prospectMoves.has(p.id) ? prospectMoves.get(p.id) : p.kind === "prospect" && prospectMoves.has(nameKey(p.name)) ? prospectMoves.get(nameKey(p.name)) : p.team || null;
+
+  const faById = new Map(faTracker.players.map((p) => [p.id, p]));
+  const signingByName = new Map(signings.entries.map((s) => [nameKey(s.player), s]));
+  const BASE_YEAR = database.meta.baseYear;
+
+  const rows = database.players.map((p) => {
+    const player = withDvProjection(p, dv[p.id], p, BASE_YEAR);
+    const estimate = valuePlayer(player, initialSettings, database);
+    const projection = dv[p.id];
+    const zips = Object.fromEntries((p.seasons ?? []).filter((s) => s.year > BASE_YEAR).map((s) => [s.year, s.war]));
+    const war = projection?.war ?? zips;
+    const fa = faById.get(p.id);
+    let modelTotal = null;
+    if (fa) {
+      const signing = signingByName.get(nameKey(p.name));
+      const values = [...(fa.years && fa.total != null ? [{ years: fa.years, total: fa.total }] : []), ...(fa.marketForecast?.alternateValues ?? [])];
+      const matched = signing?.years ? values.find((v) => v.years === signing.years) : undefined;
+      const shown = matched ?? values[0];
+      modelTotal = shown?.total ?? null;
+    }
+    return {
+      id: p.id,
+      name: p.name,
+      team: currentTeam(p),
+      war2027: projection?.three?.["2027"] ?? war["2027"] ?? null,
+      surplus: estimate.total ?? 0,
+      freeAgent: fa ? { modelTotal } : null,
+    };
+  });
+
+  const caseStudyIds = new Set(["mlb-665742", "mlb-805808"]);
+  const listed = new Set(rows.filter((r) => caseStudyIds.has(r.id)));
+  const fill = (sorted, limit) => { for (const r of sorted) { if (listed.size >= limit) break; listed.add(r); } };
+  const bySurplus = [...rows].sort((a, b) => b.surplus - a.surplus);
+  fill(bySurplus, 90);
+  fill([...rows].sort((a, b) => (b.war2027 ?? 0) - (a.war2027 ?? 0)), 120);
+  fill(rows.filter((r) => r.freeAgent).sort((a, b) => (b.freeAgent.modelTotal ?? 0) - (a.freeAgent.modelTotal ?? 0)), 150);
+  const featured = [...listed].sort((a, b) => b.surplus - a.surplus);
+
   const usedSlugs = new Set();
   const expected = {};
-  for (const { p } of picked) {
-    const base = toSlug(p.name);
-    let slug = base;
-    if (usedSlugs.has(slug)) slug = `${base}-${(p.team || p.id).toLowerCase()}`;
-    if (usedSlugs.has(slug)) slug = `${base}-${p.id.replace(/[^a-z0-9]/gi, "")}`;
+  for (const row of featured) {
+    const base = toSlug(row.name);
+    const slug = [base, `${base}-${(row.team ?? row.id).toLowerCase()}`, `${base}-${row.id.replace(/[^a-z0-9]/gi, "")}`].find((s) => !usedSlugs.has(s));
     usedSlugs.add(slug);
-    expected[p.id] = slug;
-  }
-  for (const id of ["mlb-665742", "mlb-805808", "mlb-592450"]) {
-    if (!expected[id]) expected[id] = id;
+    expected[row.id] = slug;
   }
   assert.deepEqual(slugMap, expected);
 });
@@ -142,12 +164,12 @@ test("player and team pages emit deep-linked tool CTAs in rendered HTML", async 
   assert.match(judgeHtml, /href="\/tools\/projections\?player=mlb-592450"/);
   assert.match(judgeHtml, /href="\/tools\/gm\?team=NYY&amp;player=mlb-592450"/);
 
-  const sotoCaseHtml = await (await render("/players/mlb-665742")).text();
-  assert.match(sotoCaseHtml, /href="\/tools\/trade\?team=NYM&amp;add=mlb-665742"/);
+  const sotoHtml = await (await render("/players/juan-soto")).text();
+  assert.match(sotoHtml, /href="\/tools\/trade\?team=NYM&amp;add=mlb-665742"/);
 
   const skubalHtml = await (await render("/players/tarik-skubal")).text();
   assert.match(skubalHtml, /href="\/tools\/free-agents\?fa=mlb-669373"/);
-  assert.match(skubalHtml, /href="\/tools\/gm\?team=LAD&amp;fa=mlb-669373"/);
+  assert.match(skubalHtml, /href="\/tools\/gm\?team=NYM&amp;fa=mlb-669373"/);
 
   const dodgersHtml = await (await render("/teams/los-angeles-dodgers")).text();
   assert.match(dodgersHtml, /href="\/tools\/gm\?team=LAD"/);

@@ -25,11 +25,10 @@ export const article: Article = {
   readTime: "6 min read",
   featured: true,
   featurePanel: <div className="evidence-panel">
-    <p className="eyebrow">García–Miller trade · November 18</p>
-    <h3>Nearly equal 2027 WAR.<br />An edge in value for Seattle.</h3>
-    <div className="evidence-result"><span>Seattle’s covered return</span><strong className="result-better">${data.trade.SeattleKnown.toFixed(1)}M</strong><p>{data.trade.Seattle_2027_WAR.toFixed(2)} projected WAR in 2027</p></div>
-    <div className="evidence-result"><span>Kansas City’s covered return</span><strong>${data.trade.KansasCity.toFixed(1)}M</strong><p>{data.trade.KansasCity_2027_WAR.toFixed(2)} projected WAR in 2027</p></div>
-    <p className="evidence-caption">Present-value surplus under DV’s default settings. Seattle also receives L.P. Langevin, who is outside model coverage.</p>
+    <h3>García–Miller trade, November 18</h3>
+    <div className="evidence-result"><span>Surplus value to Seattle</span><strong className="result-better">${data.trade.SeattleKnown.toFixed(1)}M</strong><p>{data.trade.Seattle_2027_WAR.toFixed(2)} projected WAR in 2027</p></div>
+    <div className="evidence-result"><span>Surplus value to Kansas City</span><strong>${data.trade.KansasCity.toFixed(1)}M</strong><p>{data.trade.KansasCity_2027_WAR.toFixed(2)} projected WAR in 2027</p></div>
+    <p className="evidence-caption">Seattle also receives L.P. Langevin, who has no projection.</p>
   </div>,
   relatedTool: { href: "/tools/gm", label: "Build your team in GM mode" },
   evidence: { href: "/research/transactions-2026-11-18.json", label: "November 18 projections and valuation calculations" },
