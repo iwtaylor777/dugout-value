@@ -3,17 +3,33 @@ import Link from "next/link";
 import { pageMetadata, SITE_URL, webPageJsonLd } from "../seo";
 import { JsonLd } from "../json-ld";
 import { Publication } from "../site-shell";
-import { money } from "./profiles";
-import { getPlayerDirectory } from "./directory";
+import { getAllPlayers } from "./directory";
 import { getTeamByAbbr, teamDataMeta } from "../teams/team-data";
+import { PlayerDirectoryTable } from "./player-directory-table";
 
 const title = "2027 MLB player projections and trade values";
-const description = "2027 WAR projections and estimated surplus value for 150 MLB players and free agents, ranked by surplus value.";
+const description = "2027 WAR projections and estimated surplus value across the full MLB player and prospect pool, ranked by surplus value.";
 
 export const metadata: Metadata = pageMetadata({ title, description, path: "/players" });
 
 export default function Players() {
-  const directory = getPlayerDirectory();
+  const directory = [...getAllPlayers()].sort((a, b) => b.surplus - a.surplus || (b.war2027 ?? -99) - (a.war2027 ?? -99) || a.name.localeCompare(b.name));
+  const rows = directory.map((p) => {
+    const teamInfo = getTeamByAbbr(p.team);
+    return {
+      slug: p.slug,
+      id: p.id,
+      name: p.name,
+      team: p.freeAgent?.status === "available" ? "Free agent" : (teamInfo?.name ?? p.team),
+      teamSlug: p.freeAgent?.status === "available" ? null : (teamInfo?.slug ?? null),
+      position: p.position,
+      kind: p.kind,
+      war2027: p.war2027,
+      surplus: p.freeAgent && p.freeAgent.status !== "staying" ? null : p.surplus,
+      controlThrough: p.freeAgent ? null : p.controlThrough,
+      isFreeAgent: p.freeAgent?.status === "available",
+    };
+  });
   return (
     <Publication>
       <JsonLd
@@ -27,34 +43,9 @@ export default function Players() {
       />
       <header className="section-intro">
         <h1>Players</h1>
-        <p>2027 projections and <Link href="/methods/surplus-value">surplus value</Link> for 150 players.</p>
+        <p>2027 projections and <Link href="/methods/surplus-value">surplus value</Link> across all {directory.length.toLocaleString("en-US")} MLB players, prospects, and free agents.</p>
       </header>
-      <div className="article-table-wrap row-links">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Player</th>
-              <th scope="col">Team</th>
-              <th scope="col">Position</th>
-              <th scope="col" className="num">2027 WAR</th>
-              <th scope="col" className="num">Surplus value</th>
-              <th scope="col" className="num">Controlled through</th>
-            </tr>
-          </thead>
-          <tbody>
-            {directory.map((p) => (
-              <tr key={p.id}>
-                <th scope="row"><Link href={`/players/${p.slug}`}>{p.name}</Link></th>
-                <td>{p.freeAgent?.status === "available" ? "Free agent" : getTeamByAbbr(p.team)?.name ?? "—"}</td>
-                <td>{p.position}</td>
-                <td className="num">{p.war2027 != null ? p.war2027.toFixed(1) : "—"}</td>
-                <td className="num">{p.freeAgent && p.freeAgent.status !== "staying" ? "—" : money(p.surplus)}</td>
-                <td className="num">{p.freeAgent ? "—" : p.controlThrough ?? "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <PlayerDirectoryTable players={rows} />
       <p className="page-end-link"><Link className="text-link" href="/tools/projections">Search all player projections →</Link></p>
     </Publication>
   );

@@ -76,7 +76,7 @@ export function getAllTeams(): TeamSummary[] {
           leaders: [...rows].sort((a, b) => b[order] - a[order]).slice(0, count).map((r) => ({ id: r.p.pid, name: r.p.n })),
         };
       }),
-      topSurplusAssets: players.filter((p) => p.team === abbr && p.surplus > 0).sort((a, b) => b.surplus - a.surplus).slice(0, 8)
+      topSurplusAssets: players.filter((p) => p.team === abbr && p.surplus > 0).sort((a, b) => b.surplus - a.surplus)
         .map((p) => ({ id: p.id, name: p.name, pos: p.position, surplus: p.surplus, controlThrough: p.controlThrough })),
     };
   });

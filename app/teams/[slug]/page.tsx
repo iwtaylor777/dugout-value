@@ -5,7 +5,8 @@ import { Publication } from "../../site-shell";
 import { breadcrumbJsonLd, longDate, metaDescription, pageMetadata, webPageJsonLd } from "../../seo";
 import { JsonLd } from "../../json-ld";
 import { getAllTeams, getTeamBySlug, teamDataMeta, type TeamMove, type TeamSummary } from "../team-data";
-import { getPlayerDirectory } from "../../players/directory";
+import { getPlayerDirectory, getPlayerSlugById } from "../../players/directory";
+import { TeamSurplusTable } from "../team-roster-tables";
 
 const money = (v: number) => `$${v.toFixed(0)}M`;
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
@@ -105,21 +106,12 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
 
           {team.topSurplusAssets.length > 0 && <>
             <h2>Most valuable trade assets</h2>
-            <div className="article-table-wrap">
-              <table>
-                <thead><tr><th scope="col">Player</th><th scope="col">Position</th><th scope="col" className="num">Controlled through</th><th scope="col" className="num"><Link href="/methods/surplus-value">Surplus value</Link></th></tr></thead>
-                <tbody>
-                  {team.topSurplusAssets.map((p) => (
-                    <tr key={p.id}>
-                      <th scope="row"><PlayerName id={p.id} name={p.name} slugs={slugs}/></th>
-                      <td>{p.pos}</td>
-                      <td className="num">{p.controlThrough ?? "—"}</td>
-                      <td className="num">{money(p.surplus)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TeamSurplusTable
+              rows={team.topSurplusAssets.map((p) => ({
+                ...p,
+                playerSlug: getPlayerSlugById(p.id),
+              }))}
+            />
           </>}
 
           <h2>{team.division} projections</h2>

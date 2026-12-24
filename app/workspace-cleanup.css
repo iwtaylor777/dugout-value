@@ -42,7 +42,7 @@
 .projection-results-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding: 12px 0; font-size: 14px; color: #55605f; }
 .projection-results-bar p { margin: 0; color: #17384b; }
 .projection-results-bar > span { margin-left: auto; }
-.projection-results-bar button { min-height: 44px; padding: 8px 12px; border: 1px solid #b5b6ab; border-radius: 4px; background: #fffdf6; color: #17384b; cursor: pointer; }
+.projection-results-bar > button { min-height: 44px; padding: 8px 12px; border: 1px solid #b5b6ab; border-radius: 4px; background: #fffdf6; color: #17384b; cursor: pointer; }
 .workspace-projections .three-year-table-wrap { max-height: 72vh; overflow: auto; border: 1px solid #cfc8b9; border-radius: 6px; isolation: isolate; scroll-padding-top: 58px; }
 .workspace-projections .three-year-table-wrap::before { display: none; }
 .workspace-projections .three-year-table { padding: 0; }

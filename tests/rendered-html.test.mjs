@@ -97,7 +97,7 @@ test("each tool route renders its own view and stable navigation", async () => {
   const routes = [
     ["/tools/finder", /Choose a need/],
     ["/tools/projections", /<h1>Player projections<\/h1>/],
-    ["/tools/rankings", /Top 100 players/],
+    ["/tools/rankings", /Showing 1–50 of 2,516 players/],
   ];
   for (const [path, heading] of routes) {
     const response = await render(path);
@@ -122,11 +122,15 @@ test("finder distinguishes club control from player-option years", async () => {
 test("rankings have semantic headers, a compact default, and an evergreen guide", async () => {
   const html = await (await render("/tools/rankings")).text();
   assert.match(html, /<table class="rankings-table compact">/);
-  assert.match(html, /<caption>Top 100 players/);
-  assert.match(html, /<th scope="col"[^>]*>Player<\/th>/);
+  assert.match(html, /<caption>Showing 1 to 50 of 2516 players/);
+  assert.match(html, /<th scope="col" class="ranking-name-column" aria-sort="none"><button[^>]*aria-label="Sort by Player"/);
+  assert.match(html, /aria-sort="descending"><button[^>]*aria-label="Sort by Surplus value"/);
   assert.match(html, /<th scope="row" class="ranking-player ranking-name-column">/);
   assert.match(html, /League rank/);
   assert.match(html, /Control years/);
+  assert.match(html, /All positions/);
+  assert.match(html, /aria-label="Rankings per page"/);
+  assert.match(html, /aria-label="Value rankings pagination"/);
   assert.match(html, /aria-pressed="true"[^>]*>Compact/);
   assert.match(html, /href="\/methods\/surplus-value"/);
   assert.doesNotMatch(html, /Top 100 by surplus value/);
