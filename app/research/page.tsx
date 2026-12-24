@@ -47,7 +47,7 @@ export default function ResearchFiles() {
     </section>
     <section id="value-war"><h2>DV WAR with a contact adjustment and full fielding credit</h2>
       <p>The current hitter leaderboard starts with fWAR, changes batting credit for expected versus actual contact value, and retains full fielding, framing, baserunning, positional and replacement credit. With actual later playing time held fixed, the contact adjustment reduced 2022–26 next-season team run-differential error by 2.9% (.5277 versus .5436 runs per game). The roster-turnover comparison was inconclusive. These are exploratory comparisons on previously examined seasons, not proof of superior individual retrospective WAR.</p>
-      <p><Link href="/analysis/a-statcast-war">Read the methods</Link> · <Link href="/tools/dv-war">Explore the leaderboard</Link>.</p>
+      <p><Link href="/analysis/a-statcast-war">Read the methods</Link> or <Link href="/tools/dv-war">see the leaderboard</Link>.</p>
       <ul>
         <li><a href="/research/value-war-contact-2026-10-29.tar.gz" download>Download the current comparisons, code, checksums and leaderboard recipe</a></li>
         <li><a href="/research/value-war-contact-2026-10-29/results.json">All fixed comparisons</a>, <a href="/research/value-war-contact-2026-10-29/calibration_results.json">the separate batting forecast diagnostic</a> and <a href="/research/value-war-contact-2026-10-29/README.md">reproduction instructions</a></li>

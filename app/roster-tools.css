@@ -71,3 +71,10 @@
 .fa-market-delta-higher { background: #e5eddf; color: #2f5745; }
 .fa-market-delta-lower { background: #f6e7e2; color: #8b3d2b; }
 .fa-market-delta-neutral { background: #eee8d9; color: #55605f; }
+.fa-status-team { margin-left: 6px; }
+
+/* Keep every tracker column on a laptop screen */
+.fa-board .fa-table thead th button { white-space: normal; text-align: inherit; }
+.fa-board .fa-table :is(th, td) { padding-left: 8px; padding-right: 8px; }
+.fa-board .fa-table tbody th[scope="row"], .fa-board .fa-table thead th:first-child { min-width: 170px; width: 190px; }
+.fa-table td.fa-market-estimate { min-width: 0; }

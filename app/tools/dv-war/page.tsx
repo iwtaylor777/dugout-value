@@ -5,12 +5,12 @@ import { JsonLd } from "../../json-ld";
 import { Publication } from "../../site-shell";
 import { DvWarLeaderboard } from "./leaderboard";
 
-const description = "Compare DV WAR with fWAR for 2024–26. A contact-quality adjustment changes batting credit; fielding, framing, baserunning, positional and replacement runs retain full credit.";
+const description = "MLB hitters ranked by DV WAR for 2024–26. DV WAR adjusts FanGraphs WAR for how hard and well a hitter struck the ball.";
 export const metadata: Metadata = pageMetadata({ title: "DV WAR leaderboard: hitters", description, path: "/tools/dv-war" });
 export default function DvWarPage() {
   return <Publication active="tools">
     <JsonLd data={webPageJsonLd({ type: "CollectionPage", title: "DV WAR leaderboard: hitters", description, path: "/tools/dv-war" })} />
-    <header className="section-intro"><p className="eyebrow">Dugout Value tools</p><h1>DV WAR leaderboard</h1><p>DV WAR starts with FanGraphs WAR and adjusts batting credit for contact quality. Fielding, catcher framing, baserunning, positional and replacement runs retain full credit. The table shows how the batting adjustment changes each player’s value.</p></header>
+    <header className="section-intro"><h1>DV WAR leaderboard</h1><p>FanGraphs WAR, adjusted for contact quality. <Link href="/analysis/a-statcast-war">How it works</Link></p></header>
     <DvWarLeaderboard />
     <div className="dv-war-notes">
       <p><strong>Balls in play</strong> is half of expected minus actual contact runs, converted to wins. Expected value uses exit velocity, launch angle, direction, sprint speed, handedness and park. A positive adjustment means contact quality ran ahead of results, relative to the league. The adjustment is centered per PA across all hitters before the 300-PA cutoff, preserving the full league’s fWAR total. Displayed numbers are rounded.</p>
