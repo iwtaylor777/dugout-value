@@ -5,6 +5,7 @@ import { allocate, bestAdditions, rosterChanges, payrollChange, rateAt, POSITION
 import type { DepthEdit as Edit, RosterChange } from "../../../lib/depth-chart.mjs";
 import { cbt, changes, depthPlayers, depthTeams, faSalary, freeAgents, payrollMoves, rosterOf, teamOf, teamPayroll } from "../../current-rosters";
 import type { DepthPlayer } from "../../current-rosters";
+import { SrOnly } from "../../a11y-label";
 
 type Entry = DepthPlayer;
 const players = depthPlayers;
@@ -135,7 +136,7 @@ export function DepthChart() {
           <h2>Roster changes since the season</h2>
           <div>
             {([["Added", moves.arrivals, true], ["Lost", moves.departures, false]] as const).map(([heading, list, joined]) => list.length > 0 && (
-              <div key={heading}><h3>{heading}</h3><ul>{list.map((m) => <li key={m.p.i}><strong>{m.p.n}</strong> <span>{howText(m, joined)}</span> {m.date && (m.source ? <a href={m.source}>{shortDate(m.date)}</a> : <span>{shortDate(m.date)}</span>)}</li>)}</ul></div>
+              <div key={heading}><h3>{heading}</h3><ul>{list.map((m) => <li key={m.p.i}><strong>{m.p.n}</strong> <span>{howText(m, joined)}</span> {m.date && (m.source ? <a href={m.source}>{shortDate(m.date)}<SrOnly> source for {m.p.n}</SrOnly></a> : <span>{shortDate(m.date)}</span>)}</li>)}</ul></div>
             ))}
           </div>
         </section>
@@ -174,7 +175,7 @@ export function DepthChart() {
                     <p><strong>{fmt(slot.war)} WAR</strong>, {Math.round(slot.filled)} / {slot.target} {unitName(pos)}</p>
                   </header>
                   <table>
-                    <thead><tr><th scope="col">Player</th><th scope="col" className="num">{unitName(pos)}</th><th scope="col" className="num">WAR</th><th scope="col"><span className="dc-sr">Move</span></th></tr></thead>
+                    <thead><tr><th scope="col">Player</th><th scope="col" className="num">{unitName(pos)}</th><th scope="col" className="num">WAR</th><th scope="col"><SrOnly>Move</SrOnly></th></tr></thead>
                     <tbody>
                       {slot.rows.map((row) => {
                         const locked = edits[row.p.i]?.pt != null;
@@ -240,7 +241,7 @@ export function DepthChart() {
                 </details>
               )}
               {removedEntries.length > 0 && (
-                <p><strong>Removed:</strong> {removedEntries.map((p, i) => <span key={p.i}>{i > 0 && ", "}{label(p)} <button type="button" className="dc-link" onClick={() => setRemoved((r) => r.filter((x) => x !== p.i))}>restore</button></span>)}</p>
+                <p><strong>Removed:</strong> {removedEntries.map((p, i) => <span key={p.i}>{i > 0 && ", "}{label(p)} <button type="button" className="dc-link" onClick={() => setRemoved((r) => r.filter((x) => x !== p.i))}>restore<SrOnly> {label(p)}</SrOnly></button></span>)}</p>
               )}
             </div>
           )}

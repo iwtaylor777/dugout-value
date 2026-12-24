@@ -6,6 +6,7 @@ import { articles, isExplainer, type Article } from "./articles";
 import { Publication } from "./site-shell";
 import { metaDescription, pageMetadata } from "./seo";
 import { NavArrow } from "./nav-arrow";
+import { SrOnly } from "./a11y-label";
 
 export const metadata: Metadata = pageMetadata({
   title: "Dugout Value: MLB trade simulator, projections and analysis",
@@ -52,7 +53,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <h2 id="feature-title"><Link href={`/analysis/${feature.slug}`}>{feature.title}</Link></h2>
         <p>{metaDescription(feature.summary)}</p>
         <time dateTime={feature.published}>{feature.dateLabel}</time>
-        <Link className="solid-link" href={`/analysis/${feature.slug}`}>Read the analysis</Link>
+        <Link className="solid-link" href={`/analysis/${feature.slug}`}>Read the analysis<SrOnly> for {feature.title}</SrOnly></Link>
       </div>
       {feature.featurePanel}
     </section>
