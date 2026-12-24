@@ -40,8 +40,8 @@ test('range covers disagreement in public forecasts and handles thin markets', (
 });
 
 test('prospect description only shows known scouting information', () => {
-  assert.equal(prospectBrief({ pos: 'OF', age: 22 }), 'OF · age 22');
-  assert.equal(prospectBrief({ pos: 'SS', age: 20, fv: '45+', eta: 2028 }), 'SS · age 20 · 45+ FV · ETA 2028');
+  assert.equal(prospectBrief({ pos: 'OF', age: 22 }), 'OF, age 22');
+  assert.equal(prospectBrief({ pos: 'SS', age: 20, fv: '45+', eta: 2028 }), 'SS, age 20, 45+ FV, ETA 2028');
 });
 
 test('signed players without trade valuations remain on the roster with their actual contract', () => {
