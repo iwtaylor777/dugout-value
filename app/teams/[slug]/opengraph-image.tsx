@@ -17,7 +17,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const name = team?.name ?? "MLB Team Outlook";
   const division = team?.division ?? "MLB";
   const war = team ? `${team.projectedWar.toFixed(1)} WAR` : "—";
-  const rank = team ? `No. ${team.warRank} in MLB · ~${team.projectedWins} W` : "";
+  const rank = team ? `No. ${team.warRank} in MLB, about ${team.projectedWins} wins` : "";
   const payroll = team ? money(team.cbt2027) : "—";
   const topAsset = team?.topSurplusAssets[0]
     ? `${team.topSurplusAssets[0].name} (${money(team.topSurplusAssets[0].surplus)})`
@@ -41,7 +41,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontSize: "24px", fontWeight: 700, color: "#8b4233", fontFamily: "sans-serif" }}>
-            DUGOUT VALUE · 2027 MLB TEAM OUTLOOK
+            Dugout Value
           </div>
           <div
             style={{
@@ -68,15 +68,15 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 
         <div style={{ display: "flex", gap: "24px" }}>
           <div style={{ flex: 1, background: "#eee8d9", padding: "22px 26px", display: "flex", flexDirection: "column", gap: "8px" }}>
-            <span style={{ fontSize: "14px", fontWeight: 700, color: "#8b4233", fontFamily: "sans-serif" }}>2027 PROJECTED WAR</span>
+            <span style={{ fontSize: "14px", fontWeight: 700, color: "#8b4233", fontFamily: "sans-serif" }}>2027 projected WAR</span>
             <span style={{ fontSize: "38px", fontWeight: 700 }}>{war}</span>
           </div>
           <div style={{ flex: 1, background: "#eee8d9", padding: "22px 26px", display: "flex", flexDirection: "column", gap: "8px" }}>
-            <span style={{ fontSize: "14px", fontWeight: 700, color: "#8b4233", fontFamily: "sans-serif" }}>2027 CBT PAYROLL</span>
+            <span style={{ fontSize: "14px", fontWeight: 700, color: "#8b4233", fontFamily: "sans-serif" }}>2027 luxury-tax payroll</span>
             <span style={{ fontSize: "38px", fontWeight: 700 }}>{payroll}</span>
           </div>
           <div style={{ flex: 1.4, background: "#eee8d9", padding: "22px 26px", display: "flex", flexDirection: "column", gap: "8px" }}>
-            <span style={{ fontSize: "14px", fontWeight: 700, color: "#8b4233", fontFamily: "sans-serif" }}>TOP TRADE ASSET</span>
+            <span style={{ fontSize: "14px", fontWeight: 700, color: "#8b4233", fontFamily: "sans-serif" }}>Most valuable trade asset</span>
             <span style={{ fontSize: "28px", fontWeight: 700 }}>{topAsset}</span>
           </div>
         </div>
@@ -93,7 +93,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             fontFamily: "sans-serif",
           }}
         >
-          <span>Depth charts · Payroll · Trade value · Offseason GM mode</span>
+          <span>2027 team projection</span>
           <span style={{ color: "#8b4233", fontWeight: 700 }}>dugoutvalue.com</span>
         </div>
       </div>

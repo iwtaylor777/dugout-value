@@ -10,7 +10,7 @@ test('trade autocomplete matches partial names, accents, punctuation and multipl
 });
 
 test('trade autocomplete also searches public position, prospect and FV descriptions', () => {
-  const prospect = { name: 'Miguel Bleis', position: 'Prospect · OF · age 22 · 40+ FV · ETA 2027', contract: 'No MLB charge' };
+  const prospect = { name: 'Miguel Bleis', position: 'Prospect, OF, age 22, 40+ FV, ETA 2027', contract: 'No MLB charge' };
   for (const query of ['prospect', 'OF', '40+ FV', 'prospect 40', 'bleis of', 'ETA 2027']) {
     assert.equal(matchesTradeChoice(prospect, query), true, query);
   }

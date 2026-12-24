@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { pageMetadata, webPageJsonLd } from "../../seo";
+import signings from "../../data/free-agent-signings.json";
+import { longDate, pageMetadata, webPageJsonLd } from "../../seo";
 import { JsonLd } from "../../json-ld";
 import { Publication } from "../../site-shell";
 import { FreeAgentTracker } from "./tracker";
 import { DisclosureLink } from "../../disclosure-link";
 
 const title = "Free-agent tracker";
-const description = "Every player in the 2026–27 free-agent class with Dugout Value WAR projections, a contract estimate, 2026 fWAR, and the contract he actually signs.";
-export const metadata: Metadata = pageMetadata({ title, description, path: "/tools/free-agents" });
+const description = `Every 2026–27 MLB free agent: who signed, for how much, 2027 WAR projections and contract estimates. Signings through ${longDate(signings.updated)}.`;
+export const metadata: Metadata = pageMetadata({ title: "MLB free-agent tracker 2026–27: signings and contract values", description, path: "/tools/free-agents" });
 
 export default function FreeAgentsPage() {
   return <Publication active="tools">
-    <JsonLd data={webPageJsonLd({ type: "CollectionPage", title, description, path: "/tools/free-agents" })} />
-    <header className="section-intro roster-tool-intro"><p className="eyebrow">2026–27 offseason</p><h1>Free-agent tracker</h1><p>Compare current DV values with public market forecasts, and follow the deals as they happen.</p><nav className="roster-tool-links" aria-label="Related tools and research"><Link href="/tools/depth-chart">Try a signing on your team</Link><Link href="/tools/park-fit">Compare ballpark fit</Link><Link href="/analysis/what-this-winters-free-agents-should-cost">Free-agent pricing study</Link><Link href="/analysis/teams-pay-less-for-defense">Defense pricing</Link><DisclosureLink target="tracker-method">How to read this</DisclosureLink></nav></header>
+    <JsonLd data={webPageJsonLd({ type: "CollectionPage", title, description, path: "/tools/free-agents", dateModified: signings.updated })} />
+    <header className="section-intro roster-tool-intro"><h1>Free-agent tracker</h1><p>Signings through {longDate(signings.updated)}.</p><nav className="roster-tool-links" aria-label="Related tools and research"><Link href="/tools/depth-chart">Try a signing on your team</Link><Link href="/tools/park-fit">Compare ballpark fit</Link><Link href="/analysis/what-this-winters-free-agents-should-cost">Free-agent pricing study</Link><Link href="/analysis/teams-pay-less-for-defense">Defense pricing</Link><DisclosureLink target="tracker-method">How to read this</DisclosureLink></nav></header>
     <FreeAgentTracker />
     <details className="dv-war-notes roster-method" id="tracker-method">
       <summary>How to read the tracker</summary>

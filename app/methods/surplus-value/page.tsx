@@ -1,17 +1,35 @@
 import Link from "next/link";
 import { Publication } from "../../site-shell";
-import { pageMetadata } from "../../seo";
+import { JsonLd } from "../../json-ld";
+import { breadcrumbJsonLd, pageMetadata, webPageJsonLd } from "../../seo";
+import { getPlayerDirectory } from "../../players/directory";
+import { money } from "../../players/profiles";
 
-export const metadata = pageMetadata({ title: "How surplus value works", description: "A plain-language guide to player value after salary, years of control, and uncertainty.", path: "/methods/surplus-value" });
+const title = "What is surplus value in baseball?";
+const description = "Surplus value is what a player’s projected production is worth, minus what his team will pay him, over the years the team controls him.";
+export const metadata = pageMetadata({ title, description, path: "/methods/surplus-value" });
 
 export default function SurplusValueGuide() {
-  return <Publication active="methods"><header className="section-intro"><p className="eyebrow">Trade model guide</p><h1>How surplus value works</h1><p>Surplus value estimates how much a player’s projected production is worth beyond what his team will pay him.</p></header><div className="article-body">
-    <h2>Production, minus salary, over time</h2><p>For each season of team control, the model starts with projected WAR, applies a roster-spot allowance and the selected price per win, then subtracts salary. It discounts future surplus according to your settings and adds up the controlled seasons. Prospect values use a separate Future Value-based estimate.</p>
-    <p><strong>Illustrative example, not a current player or the full model:</strong> if one season’s production is valued at $30 million and salary is $10 million, that season has $20 million of surplus before discounting. Another player with $40 million of production and $35 million of salary has only $5 million of surplus, despite producing more.</p>
-    <h2>Why a better player can rank lower</h2><p>The board ranks contracts and team control alongside talent. A star on a market-rate contract can have less surplus than a good player earning an arbitration salary. That does not make the cheaper player better on the field.</p>
-    <h2>Surplus is not an asking price</h2><p>A club also considers roster fit, contention, payroll limits, player consent, and the difficulty of replacing an elite player. A model match is a starting point for a trade conversation, not evidence that either team would accept it.</p>
-    <h2>What the range means</h2><p>The ranges are scenario allowances, not confidence intervals. They are not calibrated probabilities, and overlapping ranges do not guarantee a fair trade. Inspect the player details and change the assumptions you disagree with.</p>
-    <h2>Check the settings, not just the headline</h2><p>The tools show the projection source and valuation horizon. Player details expose forecasts, salaries, and control years; the builder exposes prices, premiums, and discount rates. The data is a dated snapshot rather than a live feed.</p><p><Link href="/tools/rankings">Explore value rankings</Link> · <Link href="/methods#model">Full model assumptions</Link></p>
-    <p>For a dated worked example, see <Link href="/analysis/what-trade-value-measures">the original McGonigle–Judge comparison</Link>. Its historical inputs and model settings differ from the current board.</p>
-  </div></Publication>;
+  const [top] = getPlayerDirectory();
+  const judge = getPlayerDirectory().find((p) => p.id === "mlb-592450");
+  return <Publication active="methods">
+    <JsonLd data={[webPageJsonLd({ title, description, path: "/methods/surplus-value", about: { "@id": "https://www.dugoutvalue.com/methods#surplus-value" } }), breadcrumbJsonLd([["Methods", "/methods"], [title, "/methods/surplus-value"]])]}/>
+    <article className="longform">
+      <Link className="back-link" href="/methods">← Methods</Link>
+      <header><h1>{title}</h1></header>
+      <div className="article-body">
+        <p className="article-lead">{description}</p>
+        <h2>How to calculate surplus value</h2>
+        <p>For each season of team control, take the player’s projected WAR, multiply by the price of a win, and subtract his salary. Discount later seasons, then add them up. If a season’s production is worth $30 million and the salary is $10 million, that season has $20 million of surplus.</p>
+        <p>Dugout Value uses $11 million per win and a 10% yearly discount. <Link href="/methods#model">See every assumption</Link>.</p>
+        <h2>Why can a better player have less surplus value?</h2>
+        {judge && <p>Salary and years of control count as much as talent. {judge.name} projects for {judge.war2027?.toFixed(1)} WAR in 2027 and {top.name} for {top.war2027?.toFixed(1)}, but {top.name}’s surplus value is {money(top.surplus)} and {judge.name}’s is {money(judge.surplus)}. {top.name} is paid far less and is under control through {top.controlThrough}.</p>}
+        <h2>Is surplus value the same as trade value?</h2>
+        <p>No. Surplus value is not an asking price. Teams also weigh roster fit, payroll, no-trade clauses and how hard a star is to replace.</p>
+        <h2>What does the range mean?</h2>
+        <p>The range is a set allowance for uncertainty around the estimate. It is not a confidence interval, and overlapping ranges don’t make a trade fair.</p>
+        <p className="section-links"><Link className="solid-link" href="/tools/rankings">See the value rankings</Link></p>
+      </div>
+    </article>
+  </Publication>;
 }
