@@ -7,6 +7,9 @@ const IMAGE_WIDTH = 1200;
 const IMAGE_HEIGHT = 630;
 const IMAGE_ALT = "Dugout Value: Baseball research & tools";
 
+/** "2026-12-07" → "December 7, 2026". */
+export const longDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+
 type PageMetadataInput = {
   /** Page title without the site suffix. The layout template adds " | Dugout Value". */
   title: string;
@@ -18,6 +21,8 @@ type PageMetadataInput = {
   type?: "website" | "article";
   /** Articles only. ISO date. */
   publishedTime?: string;
+  /** Articles only. ISO date of the last substantive update. */
+  modifiedTime?: string;
   /** Articles only. */
   authors?: string[];
   /** Set true for pages that should stay out of search results. */
@@ -29,7 +34,7 @@ type PageMetadataInput = {
 };
 
 /** Complete per-route metadata so that no route inherits another route's og:url or Twitter text. */
-export function pageMetadata({ title, description, path, image = DEFAULT_IMAGE, type = "website", publishedTime, authors, noindex, absoluteTitle, useDynamicOg }: PageMetadataInput): Metadata {
+export function pageMetadata({ title, description, path, image = DEFAULT_IMAGE, type = "website", publishedTime, modifiedTime, authors, noindex, absoluteTitle, useDynamicOg }: PageMetadataInput): Metadata {
   const socialTitle = absoluteTitle ? title : `${title} | ${SITE_NAME}`;
   const images = useDynamicOg ? undefined : [{ url: image, width: IMAGE_WIDTH, height: IMAGE_HEIGHT, alt: IMAGE_ALT }];
   return {
@@ -39,7 +44,7 @@ export function pageMetadata({ title, description, path, image = DEFAULT_IMAGE, 
     alternates: { canonical: path, types: { "application/rss+xml": [{ url: "/feed.xml", title: "Dugout Value analysis" }] } },
     ...(noindex ? { robots: { index: false, follow: false } } : {}),
     openGraph: type === "article"
-      ? { title: socialTitle, description, url: path, siteName: SITE_NAME, type: "article", ...(images ? { images } : {}), ...(publishedTime ? { publishedTime } : {}), ...(authors?.length ? { authors } : {}) }
+      ? { title: socialTitle, description, url: path, siteName: SITE_NAME, type: "article", ...(images ? { images } : {}), ...(publishedTime ? { publishedTime } : {}), ...(modifiedTime ? { modifiedTime } : {}), ...(authors?.length ? { authors } : {}) }
       : { title: socialTitle, description, url: path, siteName: SITE_NAME, type: "website", ...(images ? { images } : {}) },
     twitter: { card: "summary_large_image", title: socialTitle, description, ...(useDynamicOg ? {} : { images: [image] }) },
   };
@@ -89,6 +94,7 @@ export function siteJsonLd(): JsonLdObject {
         "@id": AUTHOR_ID,
         name: AUTHOR_NAME,
         url: abs("/about"),
+        knowsAbout: ["Baseball analytics", "Player projections", "Wins above replacement", "MLB trade value", "MLB free agency"],
         sameAs: [REPO_URL],
         worksFor: { "@id": ORGANIZATION_ID },
       },
@@ -123,7 +129,7 @@ export function articleJsonLd(a: { slug: string; title: string; summary: string;
     publisher: { "@id": ORGANIZATION_ID },
     isPartOf: { "@id": WEBSITE_ID },
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
-    image: abs(DEFAULT_IMAGE),
+    image: abs(`/analysis/${a.slug}/opengraph-image`),
     inLanguage: "en-US",
     about: { "@type": "Thing", name: "Baseball analytics" },
   };
@@ -146,7 +152,7 @@ export function toolJsonLd(t: { title: string; description: string; path: string
 }
 
 /** A generic page (about, methods, ledger entries, player studies, index pages). */
-export function webPageJsonLd(p: { type?: string; title: string; description: string; path: string; datePublished?: string; about?: JsonLdObject }): JsonLdObject {
+export function webPageJsonLd(p: { type?: string; title: string; description: string; path: string; datePublished?: string; dateModified?: string; about?: JsonLdObject }): JsonLdObject {
   return {
     "@context": "https://schema.org",
     "@type": p.type ?? "WebPage",
@@ -156,8 +162,20 @@ export function webPageJsonLd(p: { type?: string; title: string; description: st
     isPartOf: { "@id": WEBSITE_ID },
     publisher: { "@id": ORGANIZATION_ID },
     ...(p.datePublished ? { datePublished: p.datePublished } : {}),
+    ...(p.dateModified ? { dateModified: p.dateModified } : {}),
     ...(p.about ? { about: p.about } : {}),
     inLanguage: "en-US",
+  };
+}
+
+/** Definitions, so that each term has one citable address. */
+export function glossaryJsonLd(path: string, terms: { id: string; term: string; definition: string }[]): JsonLdObject {
+  return {
+    "@context": "https://schema.org",
+    "@type": "DefinedTermSet",
+    "@id": `${abs(path)}#glossary`,
+    name: "Dugout Value key terms",
+    hasDefinedTerm: terms.map(t => ({ "@type": "DefinedTerm", "@id": `${abs(path)}#${t.id}`, name: t.term, description: t.definition, url: `${abs(path)}#${t.id}` })),
   };
 }
 

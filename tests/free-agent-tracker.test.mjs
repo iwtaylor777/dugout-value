@@ -26,10 +26,10 @@ test('every canonical player displays current WAR and the complete five-year hor
     assert.deepEqual(p.warPath,JSON.parse(JSON.stringify(dv.players[p.id].war)),p.name);
   }
   const suzuki=tracker.players.find(p=>p.name==='Seiya Suzuki');
-  assert.equal(suzuki.war2027,2.68);assert.equal(suzuki.years,4);assert.equal(suzuki.total,73.8);
+  assert.equal(suzuki.war2027,2.68);assert.equal(suzuki.years,5);assert.equal(suzuki.total,82.2);
   assert.equal(suzuki.marketForecast.reference.total,105);
   assert.equal(suzuki.marketForecast.consensus.total, 106.5);
-  assert.deepEqual(suzuki.marketForecast.alternateValues, []);
+  assert.deepEqual(suzuki.marketForecast.alternateValues, [{years: 4, total: 73.8, aav: 18.5}]);
   const rogers = tracker.players.find(p => p.name === 'Trevor Rogers');
   assert.deepEqual(rogers.marketForecast.consensus, {total: 109.5, minYears: 4, maxYears: 5, sourceCount: 2, singleSource: null});
   assert.deepEqual(rogers.marketForecast.alternateValues, [{years: 4, total: 63.9, aav: 16}]);
