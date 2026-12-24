@@ -1,5 +1,4 @@
 import { getPlayerDirectory } from "./players/directory";
-import { profiles } from "./players/profiles";
 import { getAllTeams } from "./teams/team-data";
 import { toolCards } from "./editorial-content";
 import { foldSearchText, type SearchItem } from "../lib/site-search.mjs";
@@ -7,7 +6,7 @@ import { foldSearchText, type SearchItem } from "../lib/site-search.mjs";
 let cachedSearchIndex: SearchItem[] | null = null;
 
 /**
- * Server-side search index builder combining directory players, model case studies,
+ * Server-side search index builder combining directory players,
  * MLB teams, and interactive tools into compact serializable items.
  * Never import this file from a client component.
  */
@@ -18,7 +17,7 @@ export function getSearchIndex(): SearchItem[] {
   const teamNameByAbbr = new Map(teams.map((t) => [t.abbr, t.name]));
 
   const playerItems: SearchItem[] = getPlayerDirectory().map((p) => {
-    const teamLabel = p.team ?? (p.isFreeAgent ? "FA" : null);
+    const teamLabel = p.team ?? (p.freeAgent ? "FA" : null);
     const sublabel = [teamLabel, p.position].filter(Boolean).join(" · ");
     const teamName = p.team ? teamNameByAbbr.get(p.team) ?? "" : "";
     return {
@@ -30,15 +29,6 @@ export function getSearchIndex(): SearchItem[] {
       searchText: foldSearchText([p.name, p.team, teamName, p.position].filter(Boolean).join(" ")),
     };
   });
-
-  const caseStudyItems: SearchItem[] = profiles.map((profile) => ({
-    id: `case-study:${profile.id}`,
-    label: profile.name,
-    sublabel: "Model case study",
-    href: `/players/${profile.id}`,
-    kind: "player",
-    searchText: foldSearchText(`${profile.name} case study`),
-  }));
 
   const teamItems: SearchItem[] = teams.map((team) => ({
     id: `team:${team.slug}`,
@@ -58,6 +48,6 @@ export function getSearchIndex(): SearchItem[] {
     searchText: foldSearchText(`${tool.title} ${tool.shortDescription}`),
   }));
 
-  cachedSearchIndex = [...playerItems, ...caseStudyItems, ...teamItems, ...toolItems];
+  cachedSearchIndex = [...playerItems, ...teamItems, ...toolItems];
   return cachedSearchIndex;
 }

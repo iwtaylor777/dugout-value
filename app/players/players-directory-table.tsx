@@ -9,7 +9,7 @@ export type DirectoryRow = {
   slug: string;
   name: string;
   team: string | null;
-  teamSlug: string | null;
+  teamName: string;
   position: string;
   war2027: number | null;
   surplusFormatted: string;
@@ -97,27 +97,26 @@ export function PlayersDirectoryTable({ rows, teams, positions }: PlayersDirecto
           </button>
         </div>
       ) : (
-        <div className="article-table-wrap">
+        <div className="article-table-wrap row-links">
           <table>
-            <caption>2027 projected fWAR and estimated surplus value (2027 onward) under default Dugout Value settings.</caption>
             <thead>
               <tr>
                 <th scope="col">Player</th>
                 <th scope="col">Team</th>
-                <th scope="col">Pos</th>
+                <th scope="col">Position</th>
                 <th scope="col" className="num">2027 WAR</th>
-                <th scope="col" className="num">Est. surplus</th>
-                <th scope="col" className="num">Control / status</th>
+                <th scope="col" className="num">Surplus value</th>
+                <th scope="col" className="num">Controlled through</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((p) => (
                 <tr key={p.id}>
                   <th scope="row"><Link href={`/players/${p.slug}`}>{p.name}</Link></th>
-                  <td>{p.teamSlug ? <Link href={`/teams/${p.teamSlug}`}>{p.team}</Link> : (p.team ?? "—")}</td>
+                  <td>{p.teamName}</td>
                   <td>{p.position}</td>
                   <td className="num">{p.war2027 != null ? p.war2027.toFixed(1) : "—"}</td>
-                  <td className="num"><strong>{p.surplusFormatted}</strong></td>
+                  <td className="num">{p.surplusFormatted}</td>
                   <td className="num">{p.controlLabel}</td>
                 </tr>
               ))}
