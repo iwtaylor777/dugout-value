@@ -65,7 +65,7 @@ function stateOf(p: Player): { status: Exclude<Status, "all">; signing?: Signing
 }
 const pendingLabel = (p: Player) => p.market === "option" ? "Option likely exercised" : p.market === "stays" ? "Likely stays under contract" : p.market === "qo" ? "Expected to accept QO" : "";
 const qoStatus = (p: Player) => qualifyingOffers.get(key(p.name))?.status;
-const qoPendingLabel = (p: Player) => `${qoAmount} offer from ${p.team} · decision due ${qoDeadline}${p.market === "qo" ? " · we expect him to accept" : ""}`;
+const qoPendingLabel = (p: Player) => `${qoAmount} offer from ${p.team}, decision due ${qoDeadline}${p.market === "qo" ? ", we expect him to accept" : ""}`;
 const statusText = (p: Player) => {
   const { status, signing } = stateOf(p);
   return signing ? outcomeLabel[signing.outcome] : qoStatus(p) === "pending" ? "QO pending" : status === "pending" ? "Decision pending" : p.market === "unmodeled" ? "Not estimated" : "Available";
@@ -106,12 +106,6 @@ export function FreeAgentTracker() {
 
   return (
     <section className="dv-war-board fa-board">
-      <div className="fa-summary" aria-label="Class summary">
-        <p className="fa-count-all"><strong>{counts.all}</strong><span>in the whole class</span></p>
-        <p className="fa-count-available"><strong>{counts.available}</strong><span>available or expected</span></p>
-        <p className="fa-count-signed"><strong>{counts.signed}</strong><span>signed / off market</span></p>
-        <p className="fa-count-pending"><strong>{counts.pending}</strong><span>decisions pending</span></p>
-      </div>
       <div className="dv-war-controls fa-controls">
         <label>
           <span>Find a player</span>
@@ -133,10 +127,10 @@ export function FreeAgentTracker() {
           </select>
         </label>
       </div>
-      <div className="fa-results-bar"><p role="status"><strong>{rows.length} {rows.length === 1 ? "player" : "players"}</strong> · {SORT_LABELS[sort]}, {sort === "name" || sort === "status" ? direction === "ascending" ? "A to Z" : "Z to A" : direction === "ascending" ? "low to high" : "high to low"}</p>{filtered && <button type="button" onClick={clearFilters}>Clear filters</button>}<span>Click a column to sort. Scroll sideways for more.</span></div>
+      <div className="fa-results-bar"><p role="status"><strong>{rows.length} {rows.length === 1 ? "player" : "players"}</strong></p>{filtered && <button type="button" onClick={clearFilters}>Clear filters</button>}</div>
       <div className="article-table-wrap" tabIndex={0} role="region" aria-label="Free-agent tracker">
         <table className="fa-table">
-          <caption>Current DV production values at the terms shown and an average of available editorial market forecasts. AAV is average annual value.</caption>
+          <caption className="sr-only">2026–27 MLB free agents</caption>
           <thead>
             <tr>
               {sortHeader("name", false)}{sortHeader("fwar")}{sortHeader("war2027")}{sortHeader("war5")}{sortHeader("total")}{sortHeader("aav")}{sortHeader("marketTotal")}{sortHeader("age")}{sortHeader("status", false)}
@@ -157,7 +151,7 @@ export function FreeAgentTracker() {
                 <tr key={p.id} className={st.status === "signed" ? "fa-signed" : st.status === "pending" ? "fa-pending" : undefined}>
                   <th scope="row">
                     {p.name}
-                    <small className="dv-war-sub">{p.pos} · {p.team ?? "—"}</small>
+                    <small className="dv-war-sub">{p.pos}, {p.team ?? "—"}</small>
                     {parkPlayerIds.has(p.id) && <Link className="fa-park-link" href={`/tools/park-fit?p=${p.id.slice(4)}`}>Ballpark fit<SrOnly> for {p.name}</SrOnly></Link>}
                     {(p.flag || p.option || p.publishedForecast) && <details className="fa-player-note"><summary>Player note<SrOnly> for {p.name}</SrOnly></summary>{p.option && <p>{p.option}</p>}{p.flag && <p>{p.flag}</p>}{p.publishedForecast && <><p>October 29 forecast: {yrs(p.publishedForecast.years)}, {money(p.publishedForecast.total)}. Preserved for scoring; the table uses current projections.</p>{p.publishedForecast.flag && p.publishedForecast.flag !== p.flag && <p>Original note: {p.publishedForecast.flag}</p>}</>}</details>}
                   </th>
@@ -185,7 +179,7 @@ export function FreeAgentTracker() {
                         <strong>{marketMoney(consensus.total)}</strong>
                         <small className="dv-war-sub">
                           {consensus.minYears === consensus.maxYears ? yrs(consensus.minYears) : `${consensus.minYears}–${consensus.maxYears} yrs`}
-                          {" · "}{consensus.singleSource ?? `${consensus.sourceCount} sources`}
+                          , {consensus.singleSource ?? `${consensus.sourceCount} sources`}
                         </small>
                         {modelGap != null && Math.abs(modelGap) >= 1 && (
                           <span className={`fa-market-delta fa-market-delta-${tone}`}>
@@ -196,7 +190,7 @@ export function FreeAgentTracker() {
                     })() : "—"}
                     {market && <details className="fa-player-note">
                       <summary>Sources<SrOnly> for {p.name}</SrOnly></summary>
-                      {market.forecasts.map(f => <p key={f.label}><a href={f.url}>{f.label}</a> · {yrs(f.years)}, {marketMoney(f.total)} ({money(f.aav)} a year).</p>)}
+                      {market.forecasts.map(f => <p key={f.label}><a href={f.url}>{f.label}</a>: {yrs(f.years)}, {marketMoney(f.total)} ({money(f.aav)} a year).</p>)}
                     </details>}
                   </td>
                   <td className="num">{p.age}</td>
@@ -204,8 +198,8 @@ export function FreeAgentTracker() {
                     {s ? (
                       <>
                         <strong className={`fa-status-chip ${st.status}`}>{outcomeLabel[s.outcome]}</strong>
-                        {s.team && <> · {s.team}</>}
-                        {s.total_musd != null && s.years != null && <small className="dv-war-sub">{yrs(s.years)}, {money(s.total_musd)}{diff != null ? <> · <span className={diff >= 0 ? "fa-over" : "fa-under"}>{signedNum(diff)}M vs {yrs(s.years)} model value</span></> : isMarketDeal ? " · No model value for this term" : null}</small>}
+                        {s.team && <span className="fa-status-team">{s.team}</span>}
+                        {s.total_musd != null && s.years != null && <small className="dv-war-sub">{yrs(s.years)}, {money(s.total_musd)}{diff != null ? <><br/><span className={diff >= 0 ? "fa-over" : "fa-under"}>{signedNum(diff)}M vs {yrs(s.years)} model value</span></> : isMarketDeal ? "" : null}</small>}
                         {s.opt_out_after != null && <small className="dv-war-sub">Player opt-out after {s.opt_out_after}</small>}
                       </>
                     ) : qoStatus(p) === "pending" ? <><span className="fa-status-chip pending">QO pending</span><small className="dv-war-sub">{qoPendingLabel(p)}</small></>
