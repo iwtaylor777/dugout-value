@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const payroll = clampText(sp.get("payroll"), "$180M", 24);
   const budgetNote = clampText(sp.get("budget"), "under budget", 48);
   const netValue = clampText(sp.get("value"), "$0.0M", 24);
-  const moves = clampText(sp.get("moves"), "0 signings · 0 trades", 48);
+  const moves = clampText(sp.get("moves"), "0 signings, 0 trades", 48);
   const upgrade = clampText(sp.get("upgrade"), "2026–27 simulated offseason", 96);
 
   return new ImageResponse(
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <div style={{ fontSize: "20px", fontWeight: 700, color: "#8b4233", fontFamily: "sans-serif" }}>
-            DUGOUT VALUE · 2026–27 OFFSEASON GM MODE
+            Dugout Value GM mode, 2026–27
           </div>
           <div
             style={{
@@ -59,10 +59,10 @@ export async function GET(request: Request) {
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           <div style={{ fontSize: "58px", fontWeight: 700, lineHeight: 1.08 }}>{team}</div>
           <div style={{ fontSize: "32px", fontWeight: 700, color: "#355e4c" }}>
-            {record} · {headline}
+            {record}, {headline}
           </div>
           <div style={{ fontSize: "21px", color: "#4f5b60", fontFamily: "sans-serif" }}>
-            Playoffs {playoffs} · World Series {title}
+            Playoffs {playoffs}, World Series {title}
           </div>
         </div>
 

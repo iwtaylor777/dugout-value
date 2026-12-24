@@ -1,35 +1,23 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import data from "../../data/depth-chart.json";
 import tracker from "../../data/free-agent-tracker.json";
-import signingsData from "../../data/free-agent-signings.json";
-import payrollData from "../../data/team-payroll.json";
-import tradesData from "../../data/trades.json";
-import { allocate, bestAdditions, teamsFor, rosterChanges, payrollAdjustment, payrollChange, rateAt, POSITIONS, PITCHING, isInferredPosition } from "../../../lib/depth-chart.mjs";
-import type { DepthEdit as Edit, RosterChange, TradeRecord } from "../../../lib/depth-chart.mjs";
+import { allocate, bestAdditions, rosterChanges, payrollChange, rateAt, POSITIONS, PITCHING, isInferredPosition } from "../../../lib/depth-chart.mjs";
+import type { DepthEdit as Edit, RosterChange } from "../../../lib/depth-chart.mjs";
+import { cbt, changes, depthPlayers, depthTeams, faSalary, freeAgents, payrollMoves, rosterOf, teamOf, teamPayroll } from "../../current-rosters";
+import type { DepthPlayer } from "../../current-rosters";
 
-type Entry = { i: string; pid: string; n: string; t: string | null; e: string[]; k: "b" | "p"; r: number; x: number; s: string; fa?: number; cb?: number; co?: number; ex?: number; d?: number; mp?: string; fs?: Record<string, number>; rd?: number };
-
-const players = data.players as Entry[];
-const teams = data.teams as { abbr: string; name: string }[];
-const { team: teamOf, freeAgents, changes } = teamsFor(players, tracker, signingsData.entries as { player: string; outcome: string; team?: string | null; date?: string; source?: string }[], tradesData.trades as TradeRecord[]);
+type Entry = DepthPlayer;
+const players = depthPlayers;
+const teams = depthTeams;
+const cbtTeams = teamPayroll;
 const faRows = new Map((tracker.players as { id: string; aav?: number | null; years?: number | null; total?: number | null; basis: string }[]).map((r) => [r.id, r]));
-const rosterOf = (abbr: string) => players.filter((p) => teamOf.get(p.i) === abbr);
-const signedAav = new Map((signingsData.entries as { player: string; outcome: string; years?: number | null; total_musd?: number | null }[])
-  .filter((s) => s.years && s.total_musd != null).map((s) => [s.player.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/gi, "").toLowerCase(), s.total_musd! / s.years!]));
-const faSalary = (p: Entry) => signedAav.get(p.n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/gi, "").toLowerCase()) ?? faRows.get(p.pid)?.aav ?? null;
-const cbt = payrollData.cbt;
-const cbtTeams = cbt.teams as Record<string, { cbt2026: number; cbt2027: number; guaranteedAav2027: number; arb2027: number }>;
-const nameKey = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/gi, "").toLowerCase();
-const outcomes = new Map((signingsData.entries as { player: string; outcome: string }[]).map((s) => [nameKey(s.player), s.outcome]));
-const signedIds = new Set(players.filter((p) => p.fa && ["signed", "re-signed", "extension", "qo-accepted", "option-exercised", "opted-in"].includes(outcomes.get(nameKey(p.n)) ?? "")).map((p) => p.i));
-const movedIds = new Set([...signedIds, ...[...changes].filter(([, c]) => c.kind !== "signed").map(([i]) => i)]);
 const teamNames = new Map(teams.map((t) => [t.abbr, t.name]));
 const shortDate = (d?: string) => d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
-const howText = (c: RosterChange, joined: boolean) => c.kind === "signed" ? (joined ? `Signed as a free agent${c.from ? ` (2026: ${c.from})` : ""}` : `Signed with ${c.to}`)
+const teamName = (abbr: string | null) => (abbr ? teamNames.get(abbr) ?? abbr : "");
+const howText = (c: RosterChange, joined: boolean) => c.kind === "signed" ? (joined ? "Signed as a free agent" : `Signed with the ${teamName(c.to)}`)
   : c.kind === "dfa" ? "Designated for assignment"
-  : c.kind === "waiver-claim" ? (joined ? `Claimed off waivers from ${c.from}` : `Claimed by ${c.to}`)
-  : joined ? `Acquired by trade from ${c.from}` : `Traded to ${c.to}`;
+  : c.kind === "waiver-claim" ? (joined ? `Claimed off waivers from the ${teamName(c.from)}` : `Claimed by the ${teamName(c.to)}`)
+  : joined ? `Acquired from the ${teamName(c.from)}` : `Traded to the ${teamName(c.to)}`;
 const newTag = (c: RosterChange) => c.kind === "signed" ? "signed" : c.kind === "waiver-claim" ? "claimed" : "acquired";
 const money = (v: number) => `$${v.toFixed(1)}M`;
 const moneyDelta = (v: number) => `${v >= 0.05 ? "+" : v <= -0.05 ? "−" : ""}$${Math.abs(v).toFixed(1)}M`;
@@ -88,11 +76,11 @@ export function DepthChart() {
   const rank = table.findIndex((t) => t.abbr === team) + 1;
   const base = defaults.get(team)!;
   const baseRank = [...defaults.values()].filter((v) => v > base).length + 1;
-  const teamName = teams.find((t) => t.abbr === team)?.name ?? team;
+  const selectedName = teamName(team);
   const changed = Object.keys(edits).length + removed.length + added.length > 0;
   const moves = useMemo(() => rosterChanges(players, team, teamOf, changes), [team]);
   const pay = cbtTeams[team];
-  const adjustment = useMemo(() => payrollAdjustment(players, team, teamOf, movedIds, faSalary), [team]);
+  const adjustment = useMemo(() => payrollMoves(team), [team]);
   const base2027 = pay ? pay.cbt2027 + adjustment : null;
   const payChange = useMemo(() => payrollChange(rosterOf(team), roster, freeAgents, faSalary), [team, roster]);
 
@@ -127,7 +115,6 @@ export function DepthChart() {
           </select>
         </label>
         <button type="button" className="dc-reset" onClick={reset} disabled={!changed}>Reset roster</button>
-        <p className="dc-team-note">Changes are a local scenario. Choosing another team starts fresh.</p>
         </div>
         <div className="dc-score" aria-live="polite">
           <p><strong>{fmt(result.total)}</strong><span>projected 2027 WAR</span></p>
@@ -138,19 +125,19 @@ export function DepthChart() {
         </div>
       </div>
       <div className="dc-payroll" aria-live="polite">
-        <p><span>2027 CBT payroll so far</span><strong>{base2027 != null ? money(base2027) : "—"}</strong><small>{pay ? `${money(pay.guaranteedAav2027)} in guaranteed contracts and ${money(pay.arb2027)} projected for arbitration${Math.abs(adjustment) >= 0.05 ? `, ${moneyDelta(adjustment)} for signings and departures` : ""}` : ""}</small></p>
-        <p className={changed ? "dc-change" : undefined}><span>Your changes</span><strong>{changed ? moneyDelta(payChange) : "—"}</strong><small>{changed && base2027 != null ? `2027 CBT payroll ${money(base2027 + payChange)}` : "Add or remove players to see the effect on 2027"}</small></p>
-        <details className="dc-payroll-history"><summary>2026 luxury-tax context <span>{pay ? money(pay.cbt2026) : "Not available"}</span></summary><p>2026 CBT payroll{pay ? ` was ${money(pay.cbt2026)}, ${money(Math.abs(pay.cbt2026 - cbt.thresholdMusd2026))} ${pay.cbt2026 > cbt.thresholdMusd2026 ? "over" : "under"} the $${cbt.thresholdMusd2026}M threshold.` : " is not available for this team."} Historical context only. The 2027 tax threshold depends on the next labor agreement.</p></details>
+        <p><span>2027 luxury-tax payroll</span><strong>{base2027 != null ? money(base2027) : "—"}</strong><small>{pay ? `${money(pay.guaranteedAav2027)} in guaranteed contracts and ${money(pay.arb2027)} projected for arbitration${Math.abs(adjustment) >= 0.05 ? `, ${moneyDelta(adjustment)} for signings and departures` : ""}` : ""}</small></p>
+        {changed && <p className="dc-change"><span>Your changes</span><strong>{moneyDelta(payChange)}</strong>{base2027 != null && <small>New total {money(base2027 + payChange)}</small>}</p>}
+        <details className="dc-payroll-history"><summary>2026 luxury-tax payroll <span>{pay ? money(pay.cbt2026) : "Not available"}</span></summary><p>2026 CBT payroll{pay ? ` was ${money(pay.cbt2026)}, ${money(Math.abs(pay.cbt2026 - cbt.thresholdMusd2026))} ${pay.cbt2026 > cbt.thresholdMusd2026 ? "over" : "under"} the $${cbt.thresholdMusd2026}M threshold.` : " is not available for this team."} Historical context only. The 2027 tax threshold depends on the next labor agreement.</p></details>
       </div>
 
       {(moves.arrivals.length > 0 || moves.departures.length > 0) && (
-        <section className="dc-moves" aria-label={`${teamName} roster changes since the 2026 season`}>
+        <section className="dc-moves" aria-label={`${selectedName} roster changes since the 2026 season`}>
           <h2>Roster changes since the season</h2>
           <div>
-            <div><h3>New ({moves.arrivals.length})</h3>{moves.arrivals.length ? <ul>{moves.arrivals.map((m) => <li key={m.p.i}><strong>{m.p.n}</strong> <span>{howText(m, true)}{result.unused.some((u) => u.i === m.p.i) ? " · no projected playing time yet" : ""}{m.date ? ` · ${shortDate(m.date)}` : ""}{m.source ? <> · <a href={m.source}>{m.p.n} source</a></> : null}</span></li>)}</ul> : <p className="dc-note">None yet.</p>}</div>
-            <div><h3>Gone ({moves.departures.length})</h3>{moves.departures.length ? <ul>{moves.departures.map((m) => <li key={m.p.i}><strong>{m.p.n}</strong> <span>{howText(m, false)}{m.to ? ` (${teamNames.get(m.to) ?? m.to})` : ""}{m.date ? ` · ${shortDate(m.date)}` : ""}</span></li>)}</ul> : <p className="dc-note">None yet.</p>}</div>
+            {([["Added", moves.arrivals, true], ["Lost", moves.departures, false]] as const).map(([heading, list, joined]) => list.length > 0 && (
+              <div key={heading}><h3>{heading}</h3><ul>{list.map((m) => <li key={m.p.i}><strong>{m.p.n}</strong> <span>{howText(m, joined)}</span> {m.date && (m.source ? <a href={m.source}>{m.p.n} source ({shortDate(m.date)})</a> : <span>{shortDate(m.date)}</span>)}</li>)}</ul></div>
+            ))}
           </div>
-          <p className="dc-note">Reported signings, trades, waiver claims and designations for assignment. New players are highlighted in the depth chart. Unsigned free agents are not listed as departures.</p>
         </section>
       )}
       <div className="dc-layout">
@@ -160,15 +147,14 @@ export function DepthChart() {
             onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); searchInput.current?.focus(); setSearchOpen(false); } }}>
             <label>
               <span>Add a player</span>
-              <input ref={searchInput} value={query} onFocus={() => setSearchOpen(true)} onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }} placeholder="Any MLB player or free agent…" aria-describedby="dc-search-help" onKeyDown={(event) => { if (event.key === "ArrowDown") { event.preventDefault(); setSearchOpen(true); requestAnimationFrame(() => searchRoot.current?.querySelector<HTMLButtonElement>(".dc-matches button")?.focus()); } }} />
+              <input ref={searchInput} value={query} onFocus={() => setSearchOpen(true)} onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }} placeholder="Any MLB player or free agent…" onKeyDown={(event) => { if (event.key === "ArrowDown") { event.preventDefault(); setSearchOpen(true); requestAnimationFrame(() => searchRoot.current?.querySelector<HTMLButtonElement>(".dc-matches button")?.focus()); } }} />
             </label>
-            <p id="dc-search-help" className="dc-search-help">Search by name to try a signing or trade. This does not change the real roster.</p>
             {searchOpen && query.trim().length >= 2 && (
               <ul className="dc-matches" aria-label="Player search results">
                 {matches.map((p) => (
                   <li key={p.i}>
                     <button type="button" onClick={() => add(p)}>
-                      <strong>{label(p)}</strong> <span>{p.e.join("/")} · {freeAgents.has(p.i) ? "free agent" : teamOf.get(p.i) ?? "—"} · {fmt(p.r * p.x / (p.k === "p" ? 180 : 600))} WAR</span>
+                      <strong>{label(p)}</strong> <span>{p.e.join("/")}, {freeAgents.has(p.i) ? "free agent" : teamOf.get(p.i) ?? "—"}, {fmt(p.r * p.x / (p.k === "p" ? 180 : 600))} WAR</span>
                     </button>
                   </li>
                 ))}
@@ -185,7 +171,7 @@ export function DepthChart() {
                 <article key={pos} className={`dc-card ${PITCHING.includes(pos) ? "dc-pitching" : "dc-hitting"}`} aria-labelledby={`dc-${pos}`}>
                   <header>
                     <h3 id={`dc-${pos}`}><span className="dc-pos">{pos}</span> {POS_NAMES[pos]}</h3>
-                    <p><strong>{fmt(slot.war)} WAR</strong> · {Math.round(slot.filled)} / {slot.target} {unitName(pos)}</p>
+                    <p><strong>{fmt(slot.war)} WAR</strong>, {Math.round(slot.filled)} / {slot.target} {unitName(pos)}</p>
                   </header>
                   <table>
                     <thead><tr><th scope="col">Player</th><th scope="col" className="num">{unitName(pos)}</th><th scope="col" className="num">WAR</th><th scope="col"><span className="dc-sr">Move</span></th></tr></thead>
@@ -194,7 +180,7 @@ export function DepthChart() {
                         const locked = edits[row.p.i]?.pt != null;
                         return (
                           <tr key={row.p.i} className={changes.has(row.p.i) && teamOf.get(row.p.i) === team ? "dc-new-row" : undefined}>
-                            <th scope="row">{label(row.p)}{(() => { const c = changes.get(row.p.i); return c && teamOf.get(row.p.i) === team ? <span className="dc-tag dc-new" title={`${howText(c, true)}${c.date ? `, ${shortDate(c.date)}` : ""}`}>new · {newTag(c)}</span> : null; })()}{added.includes(row.p.i) && <span className="dc-tag">added</span>}{row.p.s !== "dv" && <span className="dc-tag" title={row.p.s === "npb" ? "NPB translation" : "No DV projection; ZiPS rate at part-time playing time"}>{row.p.s === "npb" ? "NPB" : "ZiPS"}</span>}{(() => {
+                            <th scope="row">{label(row.p)}{(() => { const c = changes.get(row.p.i); return c && teamOf.get(row.p.i) === team ? <span className="dc-tag dc-new" title={`${howText(c, true)}${c.date ? `, ${shortDate(c.date)}` : ""}`}>{newTag(c)}</span> : null; })()}{added.includes(row.p.i) && <span className="dc-tag">added</span>}{row.p.s !== "dv" && <span className="dc-tag" title={row.p.s === "npb" ? "NPB translation" : "No DV projection; ZiPS rate at part-time playing time"}>{row.p.s === "npb" ? "NPB" : "ZiPS"}</span>}{(() => {
                               const adj = (rateAt(row.p, pos) - row.p.r) * row.pt / 600;
                               if (Math.abs(adj) < 0.1) return null;
                               const f = row.p.fs?.[pos];
@@ -225,7 +211,7 @@ export function DepthChart() {
                   {best && (
                     <p className="dc-fa">
                       <span>Best free-agent fit</span>
-                      <strong>{label(best.p)}</strong> {signed(best.gain)} WAR{aavText(best.p) ? ` · ${aavText(best.p)}` : ""}
+                      <strong>{label(best.p)}</strong> {signed(best.gain)} WAR{aavText(best.p) ? `, ${aavText(best.p)}` : ""}
                       <button type="button" onClick={() => add(best.p)} aria-label={`Add ${label(best.p)} for ${pos}`}>Add</button>
                     </p>
                   )}
@@ -242,7 +228,7 @@ export function DepthChart() {
                   <p><strong>No projected playing time.</strong> Their positions are full with better projections. Place one to give him time.</p>
                   <ul className="dc-bench">
                     {result.unused.map((p) => (
-                      <li key={p.i} className={changes.has(p.i) && teamOf.get(p.i) === team ? "dc-new-row" : undefined}>{label(p)}{changes.has(p.i) && teamOf.get(p.i) === team && <span className="dc-tag dc-new">new · {newTag(changes.get(p.i)!)}</span>} <span>{p.e.join("/")}</span>
+                      <li key={p.i} className={changes.has(p.i) && teamOf.get(p.i) === team ? "dc-new-row" : undefined}>{label(p)}{changes.has(p.i) && teamOf.get(p.i) === team && <span className="dc-tag dc-new">{newTag(changes.get(p.i)!)}</span>} <span>{p.e.join("/")}</span>
                         <select aria-label={`Place ${label(p)}`} value="" onChange={(e) => move(p, e.target.value)}>
                           <option value="" disabled>Place at…</option>
                           {POSITIONS.filter((x) => PITCHING.includes(x) === (p.k === "p")).map((x) => <option key={x} value={x}>{x}</option>)}
@@ -263,17 +249,17 @@ export function DepthChart() {
         <aside className="dc-side">
           <section aria-labelledby="dc-fa-heading">
             <h2 id="dc-fa-heading">Free agents who add the most</h2>
-            <p className="dc-note">Projected WAR added to {teamName} after replacing existing playing time. These are roster scenarios, not reports of availability.</p>
+            <p className="dc-note">Projected WAR added to {selectedName} after replacing existing playing time. These are roster scenarios, not reports of availability.</p>
             <ol className="dc-fa-list">
               {suggestions.slice(0, 5).map((s) => (
                 <li key={s.p.i}>
-                  <div><strong>{label(s.p)}</strong><span>{s.positions.join(", ")}{aavText(s.p) ? ` · ${aavText(s.p)}` : ""}</span></div>
+                  <div><strong>{label(s.p)}</strong><span>{s.positions.join(", ")}{aavText(s.p) ? `, ${aavText(s.p)}` : ""}</span></div>
                   <b>{signed(s.gain)}</b>
                   <button type="button" onClick={() => add(s.p)} aria-label={`Add ${label(s.p)}`}>Add</button>
                 </li>
               ))}
             </ol>
-            {suggestions.length > 5 && <details className="dc-more-fits"><summary>More free-agent fits</summary><ol className="dc-fa-list" start={6}>{suggestions.slice(5, 10).map((s) => <li key={s.p.i}><div><strong>{label(s.p)}</strong><span>{s.positions.join(", ")}{aavText(s.p) ? ` · ${aavText(s.p)}` : ""}</span></div><b>{signed(s.gain)}</b><button type="button" onClick={() => add(s.p)} aria-label={`Add ${label(s.p)}`}>Add</button></li>)}</ol></details>}
+            {suggestions.length > 5 && <details className="dc-more-fits"><summary>More free-agent fits</summary><ol className="dc-fa-list" start={6}>{suggestions.slice(5, 10).map((s) => <li key={s.p.i}><div><strong>{label(s.p)}</strong><span>{s.positions.join(", ")}{aavText(s.p) ? `, ${aavText(s.p)}` : ""}</span></div><b>{signed(s.gain)}</b><button type="button" onClick={() => add(s.p)} aria-label={`Add ${label(s.p)}`}>Add</button></li>)}</ol></details>}
           </section>
           <details className="dc-league">
             <summary>All 30 teams <span>Projected 2027 WAR</span></summary>

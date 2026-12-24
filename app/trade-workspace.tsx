@@ -12,6 +12,7 @@ import {
   prospectValues as modelProspectValues,
   valuePlayer,
 } from "../lib/value-model.mjs";
+import { withDvProjection } from "../lib/dv-overlay.mjs";
 import { PlayerValueDialog } from "./player-value-dialog";
 import { ToolConnectionStatus } from "./tool-connection-status";
 import { PROJECTION_POSITIONS, matchesProjectionRole, matchesProjectionSearch, laterProjectionWar } from "../lib/projection-filters.mjs";
@@ -357,48 +358,16 @@ const dvDetail = (dvDetailJson as unknown as { players: Record<string, DvDetail>
 const LATER_YEARS = [2029, 2030, 2031] as const;
 const slash = (v?: number) => (v == null ? "—" : v.toFixed(3).replace(/^0/, ""));
 const runs = (v?: number) => (v == null ? "—" : `${v > 0.05 ? "+" : v < -0.05 ? "−" : ""}${Math.abs(v).toFixed(1)}`);
-// Swap a player's projected WAR for the Dugout Value projections. Players the
-// model can't project (no MLB history) keep their ZiPS-based numbers.
 const playingTimeLine = (dv: DvProjectionEntry, year: number) => {
   const rate = dv.rate?.[String(year)];
   const pt = dv.pt?.[String(year)];
   if (rate === undefined || pt === undefined || !dv.unit)
-    return "Dugout Value · hitting + pitching";
+    return "Hitting and pitching combined";
   const unit = dv.unit.endsWith("IP") ? "IP" : "PA";
   return `${rate.toFixed(1)} per ${dv.unit} × ${Math.round(pt)} ${unit}`;
 };
-const withProjectionSource = <P extends Player>(player: P, source: ProjectionSource): P => {
-  if (source !== "dv" || player.kind !== "mlb" || player.custom) return player;
-  const dv = dvProjections.players[player.id];
-  if (!dv) return player;
-  // A WAR the user typed in wins over either projection source.
-  const original = initialPlayers[player.id];
-  const untouched = (season: MLBSeason) =>
-    !season.warOverride &&
-    original?.kind === "mlb" &&
-    original.seasons.some((item) => item.year === season.year && item.war === season.war);
-  return {
-    ...player,
-    dvProjection: true,
-    // Dugout Value projects 2027–31 directly; only later seasons are aging-curve extensions.
-    agingModel: player.agingModel
-      ? {
-          ...player.agingModel,
-          anchorYear: Math.max(Number(player.agingModel.anchorYear) || 0, BASE_YEAR + 5),
-        }
-      : player.agingModel,
-    seasons: player.seasons.map((season) =>
-      dv.seasons[String(season.year)] !== undefined && !season.ros && untouched(season)
-        ? { ...season, war: dv.seasons[String(season.year)] }
-        : season,
-    ),
-    threeYearProjection: player.threeYearProjection?.map((season) =>
-      dv.three[String(season.year)] !== undefined
-        ? { ...season, war: dv.three[String(season.year)], inSeasonAdjustment: 0 }
-        : season,
-    ),
-  } as P;
-};
+const withProjectionSource = <P extends Player>(player: P, source: ProjectionSource): P =>
+  source === "dv" ? withDvProjection(player, dvProjections.players[player.id], initialPlayers[player.id], BASE_YEAR) : player;
 const TAB_PATHS: Record<ActiveTab, string> = {
   trade: "/tools/trade",
   discover: "/tools/finder",
@@ -521,7 +490,7 @@ const tradeProtectionLabel = (player: MLBPlayer) =>
   })[player.tradeProtection ?? "none"] ?? "No listed protection";
 const availabilityLabel = (player: MLBPlayer) =>
   player.availability
-    ? `${player.availability.status} · ${player.availability.injury}`
+    ? `${player.availability.status}, ${player.availability.injury}`
     : "Active roster";
 const contractLabel = (player: MLBPlayer, result?: ValueResult) => {
   const seasons = effectiveSeasons(player) as MLBSeason[];
@@ -542,8 +511,8 @@ const contractLabel = (player: MLBPlayer, result?: ValueResult) => {
       ? "mutual option"
       : "player option";
   return result?.playerOptionThrough
-    ? `Club control through ${finalControlledYear} · ${optionKind} through ${result.playerOptionThrough}`
-    : `Club control through ${finalControlledYear} · then player decision`;
+    ? `Club control through ${finalControlledYear}, ${optionKind} through ${result.playerOptionThrough}`
+    : `Club control through ${finalControlledYear}, then player decision`;
 };
 
 /* Implementer C: valuation view, discount presets, sensitivity, audit, export */
@@ -565,10 +534,10 @@ const discountLabel = (rate: number) =>
   rate === 0
     ? { short: "no discount", long: "No discount" }
     : rate === 10
-      ? { short: "10% a year", long: "Market default · 10% / year" }
+      ? { short: "10% a year", long: "10% a year (default)" }
       : rate === 20
-        ? { short: "win-now 20% a year", long: "Win-now · 20% / year" }
-        : { short: `custom ${rate}% a year`, long: `Custom · ${rate}% / year` };
+        ? { short: "win-now 20% a year", long: "20% a year (win now)" }
+        : { short: `custom ${rate}% a year`, long: `${rate}% a year (custom)` };
 const viewLabel = (view: ModelSettings["valuationView"]) =>
   view === "offseason" ? `Offseason view (${BASE_YEAR + 1} on)` : "Include 2026";
 const SEASON_COMPLETE = database.meta.seasonRemainingFraction === 0;
@@ -747,7 +716,7 @@ const describePlayerChanges = (player: Player, base?: Player): string[] => {
 };
 const playerDriverSentence = (player: Player, result: ValueResult) => {
   if (player.kind === "prospect")
-    return `${player.fv} FV ${player.prospectType.toLowerCase()} · ETA ${player.eta} · ${(result.expectedWar ?? 0).toFixed(1)} expected fWAR → ${money(result.total)} surplus value.`;
+    return `${player.fv} FV ${player.prospectType.toLowerCase()}, ETA ${player.eta}, ${(result.expectedWar ?? 0).toFixed(1)} expected fWAR → ${money(result.total)} surplus value.`;
   if (result.pendingFreeAgent)
     return `No control years after ${BASE_YEAR} → ${money(result.total)} surplus value.`;
   const clubThrough = result.clubControlThrough ?? result.controlThrough;
@@ -778,7 +747,7 @@ const playerDriverSentence = (player: Player, result: ValueResult) => {
       ? ` ${optionWord} years ${span} add no surplus.`
       : ` ${optionWord} years ${span} ${optionSurplus < 0 ? "subtract" : "add"} ${money(Math.abs(optionSurplus))}. Total: ${money(result.total)}.`;
   const headline = result.playerOptionThrough ? clubSurplus : result.total;
-  return `${years} club-control ${years === 1 ? "year" : "years"} through ${clubThrough ?? "—"} · ${(result.clubControlWar ?? result.totalWar ?? 0).toFixed(1)} projected fWAR · ${money(result.clubControlSalary ?? result.totalSalary ?? 0)} salary → ${money(headline)} surplus value.${optionTail}`;
+  return `${years} club-control ${years === 1 ? "year" : "years"} through ${clubThrough ?? "—"}, ${(result.clubControlWar ?? result.totalWar ?? 0).toFixed(1)} projected fWAR, ${money(result.clubControlSalary ?? result.totalSalary ?? 0)} salary → ${money(headline)} surplus value.${optionTail}`;
 };
 const csvCell = (value: string | number | null | undefined) => {
   if (value === null || value === undefined || value === "") return "";
@@ -1021,7 +990,7 @@ function TradeSensitivity({
       <strong>Does the order hold?</strong>{" "}
       {items.map((item, index) => (
         <span key={item.label}>
-          {index > 0 && <span aria-hidden="true"> · </span>}
+          {index > 0 && <span aria-hidden="true">, </span>}
           {item.label}:{" "}
           <b className={item.flips ? "flips" : ""}>
             {Math.abs(item.gap) < 0.05
@@ -1436,7 +1405,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
     `${gapWar < 0.05 ? "under 0.1" : `about ${gapWar.toFixed(1)}`} wins at $${settings.dollarsPerWar}M a win`,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const verdictStamp =
     verdictState === "empty"
       ? "Add players"
@@ -1549,7 +1518,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
         : "",
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const unavailablePackagePlayers = Array.from(
     new Set([...leftIds, ...rightIds]),
   )
@@ -2135,27 +2104,27 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
               {adjusted && <b className="adjusted-badge">Adjusted</b>}
             </span>
             <small>
-              {displayPosition(player)} · Age {player.age} ·{" "}
+              {displayPosition(player)}, Age {player.age},{" "}
               {player.kind === "prospect"
-                ? `${player.fv} FV · ${
+                ? `${player.fv} FV, ${
                     player.riskLabel?.toLowerCase() === "med"
                       ? "medium"
                       : (player.riskLabel ?? "medium").toLowerCase()
                   } risk${
                     rosterContextLabel(player)
-                      ? ` · ${rosterContextLabel(player)}`
+                      ? `, ${rosterContextLabel(player)}`
                       : ""
                   }`
                 : result.pendingFreeAgent
                   ? PENDING_FREE_AGENT_LABEL
                   : contractLabel(player, result)}
               {player.kind === "mlb" && player.availability
-                ? ` · ${player.availability.status} in the source snapshot`
+                ? `, ${player.availability.status} in the source snapshot`
                 : ""}
               {player.kind === "mlb" &&
               player.tradeProtection &&
               player.tradeProtection !== "none"
-                ? ` · ${tradeProtectionLabel(player).toLowerCase()}`
+                ? `, ${tradeProtectionLabel(player).toLowerCase()}`
                 : ""}
             </small>
             <span className="value-range">
@@ -2238,7 +2207,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 </option>
               ))}
             </select>
-            <small>{teamName(team)} send</small>
           </div>
           <strong>{money(total)}</strong>
         </div>
@@ -2293,7 +2261,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 role="listbox"
               >
                 <span className="picker-heading">
-                  {query ? "Search results" : "Top suggestions · type to search all"}
+                  {query ? "Search results" : "Suggestions"}
                 </span>
                 {matches.length ? (
                   matches.map((player, index) => (
@@ -2313,9 +2281,9 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                       <span>
                         <strong>{player.name}</strong>
                         <small>
-                          {displayPosition(player)} · {player.kind === "prospect" ? `${player.fv} FV prospect` : "MLB"}
+                          {displayPosition(player)}, {player.kind === "prospect" ? `${player.fv} FV prospect` : "MLB"}
                           {values[player.id]?.pendingFreeAgent
-                            ? " · Pending free agent"
+                            ? ", Pending free agent"
                             : ""}
                         </small>
                       </span>
@@ -2390,7 +2358,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
     </label>
   );
 
-  const toolContext = () => <p className="tool-data-note">Data checked {prettyDate(database.meta.refreshed)} · {viewLabel(activeTab === "discover" ? DISCOVERY_VIEW : settings.valuationView)} · <Link href="/methods#data">Sources & dates</Link></p>;
+  const toolContext = () => <p className="tool-data-note"><Link href="/methods#data">Data from {prettyDate(database.meta.refreshed)}</Link></p>;
 
   const renderDiscovery = () => (
     <section className="discovery-panel" aria-label="Trade discovery tool">
@@ -2427,7 +2395,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
         </label>
       </div>
       {toolContext()}
-      <p className="tool-caveat">Model comparisons, not reports of player availability.</p>
       <details className="tool-help">
         <summary>How this works</summary>
         <p>Choose a need, select a target, then open an offer in the builder. Your projection source, player edits, and {viewLabel(DISCOVERY_VIEW)} carry over.</p>
@@ -2435,7 +2402,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
           <span>Archived playoff context</span>
           <strong>{playoffOddsData.mode}</strong>
           <a href={playoffOddsData.sourceUrl} target="_blank" rel="noreferrer">
-            FanGraphs odds · {prettyDate(playoffOddsData.refreshed)} ↗
+            FanGraphs odds, {prettyDate(playoffOddsData.refreshed)}
           </a>
         </div>
       <div className="discovery-explainer">
@@ -2456,10 +2423,8 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
       <div className="discovery-columns">
         <section className="need-board">
           <div className="discovery-section-title">
-            <span>1</span>
             <div>
               <h3>Choose a need</h3>
-              <p>{teamName(discoveryTeam)} position-group rankings</p>
             </div>
           </div>
           <div className="need-list">
@@ -2481,13 +2446,13 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 <span className="need-metric">
                   <b>{need.seasonToDateWar.toFixed(1)}</b>
                   <small>
-                    {BASE_YEAR} recorded · {need.seasonToDateRank} of {database.teams.length}
+                    {BASE_YEAR} recorded, {need.seasonToDateRank} of {database.teams.length}
                   </small>
                 </span>
                 <span className="need-metric">
                   <b>{need.restOfSeasonWar.toFixed(1)}</b>
                   <small>
-                    {SEASON_COMPLETE ? `${BASE_YEAR + 1} projection` : "Rest of season"} · {need.restOfSeasonRank} of {database.teams.length}
+                    {SEASON_COMPLETE ? `${BASE_YEAR + 1} projection` : "Rest of season"}, {need.restOfSeasonRank} of {database.teams.length}
                   </small>
                 </span>
                 <span className={`need-status ${need.needScore >= 72 ? "urgent" : ""}`}>
@@ -2500,14 +2465,8 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
 
         <section className="target-board">
           <div className="discovery-section-title">
-            <span>2</span>
             <div>
               <h3>{selectedDiscoveryNeed?.label ?? discoveryPosition} targets</h3>
-              <p>
-                Projected improvement, sorted by fit: veterans
-                and short control move up; core players, injured players, and
-                players with no-trade rights move down
-              </p>
             </div>
           </div>
           <div className="target-list">
@@ -2525,7 +2484,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   <span className="target-player">
                     <strong>{target.player.name}</strong>
                     <small>
-                      {teamName(target.player.team)} · {displayPosition(target.player)} ·{" "}
+                      {teamName(target.player.team)}, {displayPosition(target.player)},{" "}
                       {contractLabel(players[target.id] as MLBPlayer, discoveryValues[target.id])}
                     </small>
                     {(target.player.availability ||
@@ -2587,8 +2546,8 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                         <strong>{asset.player.name}</strong>
                         <small>
                           {asset.player.kind === "prospect"
-                            ? `${asset.player.fv} FV · ${displayPosition(asset.player)}`
-                            : `${displayPosition(asset.player)} · MLB`}
+                            ? `${asset.player.fv} FV, ${displayPosition(asset.player)}`
+                            : `${displayPosition(asset.player)}, MLB`}
                         </small>
                       </span>
                       <b>{money(asset.value)}</b>
@@ -2740,7 +2699,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     <small>
                       Age {selected.age}
                       {selected.kind === "prospect" && selected.rank
-                        ? ` · No. ${selected.rank} on The Board`
+                        ? `, No. ${selected.rank} on The Board`
                         : ""}
                     </small>
                   </div>
@@ -2829,7 +2788,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     <small>
                       {selected.availability.latestUpdate}
                       {selected.availability.eligibleDate
-                        ? ` · Listed eligible ${selected.availability.eligibleDate}`
+                        ? `, Listed eligible ${selected.availability.eligibleDate}`
                         : ""}
                       . This injury adds {selected.availability.riskAdjustment}{" "}
                       risk points; every two points widen each side of the
@@ -2847,7 +2806,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                         {selected.lastProspect.year} FanGraphs:{" "}
                         {selected.lastProspect.fv} FV
                         {selected.lastProspect.rank
-                          ? ` · No. ${selected.lastProspect.rank}`
+                          ? `, No. ${selected.lastProspect.rank}`
                           : ""}
                       </strong>
                       <small>
@@ -2885,7 +2844,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                       <span>
                         Last FV {money(values[selected.id]?.prospectTotal ?? 0)}
                         {values[selected.id]?.prospectRankAdjustment
-                          ? ` · rank ${signedPercent(values[selected.id]?.prospectRankAdjustment ?? 0)}`
+                          ? `, rank ${signedPercent(values[selected.id]?.prospectRankAdjustment ?? 0)}`
                           : ""}
                       </span>
                     </div>
@@ -2943,7 +2902,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     <b>
                       +{shortNumber(settings.deadlineBoost)}% current wins
                       {(values[selected.id]?.octoberAdjustment ?? 0) > 0
-                        ? ` · ${money(values[selected.id]?.octoberAdjustment ?? 0)} October rotation value`
+                        ? `, ${money(values[selected.id]?.octoberAdjustment ?? 0)} October rotation value`
                         : ""}
                     </b>
                     <small>
@@ -3106,12 +3065,12 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                                       {provider.updatedRate.toFixed(1)}
                                     </strong>
                                     <small>
-                                      fWAR / {provider.unitLabel} ·{" "}
+                                      fWAR / {provider.unitLabel},{" "}
                                       {signedWar(provider.changeRate)}
                                     </small>
                                     {provider.roleGuarded && (
                                       <small>
-                                        Role/defense swing damped · raw{" "}
+                                        Role/defense swing damped, raw{" "}
                                         {signedWar(
                                           provider.rawChangeRate ??
                                             provider.changeRate,
@@ -3147,7 +3106,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                             <div>
                               <span>Long-range aging</span>
                               <strong>
-                                {selectedSourced?.kind === "mlb" && selectedSourced.dvProjection ? "Dugout Value anchored" : "ZiPS anchored"} · {selectedAging.profile}
+                                {selectedSourced?.kind === "mlb" && selectedSourced.dvProjection ? "Dugout Value anchored" : "ZiPS anchored"}, {selectedAging.profile}
                               </strong>
                             </div>
                             <small>
@@ -3336,7 +3295,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                                     : "Extrapolated (aging model)"}
                                 {row?.excluded || row?.optedOut
                                   ? row?.extrapolated
-                                    ? " · Extrapolated (aging model)"
+                                    ? " (aging curve)"
                                     : ""
                                   : ""}
                               </small>
@@ -3478,13 +3437,13 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                         >
                           <option value="none">No roster adjustment</option>
                           <option value="rule5">
-                            Rule 5 decision soon · −15%
+                            Rule 5 decision soon (−15%)
                           </option>
                           <option value="on40">
-                            40-man spot before ETA · −10%
+                            40-man spot before ETA (−10%)
                           </option>
                           <option value="crunch">
-                            Acute organization crunch · −40%
+                            Roster crunch (−40%)
                           </option>
                         </select>
                         <small>
@@ -3514,14 +3473,14 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                       </div>
                     </div>
                     <p className="prospect-range-note">
-                      {selected.riskLabel ?? "Medium"} scouting risk · range{" "}
+                      {selected.riskLabel ?? "Medium"} scouting risk, range{" "}
                       {money(values[selected.id]?.low ?? 0)}–
                       {money(values[selected.id]?.high ?? 0)}
                       {values[selected.id]?.rangeUncertainty
-                        ? ` · ±${values[selected.id]?.rangeUncertainty?.toFixed(0)}%`
+                        ? `, ±${values[selected.id]?.rangeUncertainty?.toFixed(0)}%`
                         : ""}
                       {values[selected.id]?.prospectRankAdjustment
-                        ? ` · Board rank ${signedPercent(values[selected.id]?.prospectRankAdjustment ?? 0)}`
+                        ? `, Board rank ${signedPercent(values[selected.id]?.prospectRankAdjustment ?? 0)}`
                         : ""}
                     </p>
                   </>
@@ -3557,12 +3516,12 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
             </h1>
             <p className="lede">
               {activeTab === "trade"
-                ? "Build a trade, compare surplus value, and test your own assumptions."
+                ? "Compare the surplus value on each side of a trade."
                 : activeTab === "discover"
-                  ? "Pick a team and compare projected upgrades at its weakest positions."
+                  ? "Find players who would improve a team’s weakest positions."
                   : activeTab === "projections"
-                    ? "Compare player forecasts, playing time, and the assumptions behind them."
-                    : "Compare player value after salary, then explore the assumptions behind it."}
+                    ? "WAR forecasts for 2027 through 2031."
+                    : "Players ranked by surplus value from 2027 on."}
             </p>
           </div>
         </section>
@@ -3612,7 +3571,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
           )}
         {activeTab === "trade" ? (
           <>
-        <div className="builder-primary-controls">{projectionSourceControl()}<a href="#trade-comparison">Jump to comparison</a></div>
+        <div className="builder-primary-controls">{projectionSourceControl()}<a href="#trade-comparison">See the comparison</a></div>
         {toolContext()}
 
         <section className="trade-shell">
@@ -3670,7 +3629,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     </p>
                     <p className="scoreboard-links">
                       <button type="button" className="text-button" onClick={openMethod}>
-                        Why this result? →
+                        Why this result?
                       </button>
                       <Link href="/analysis/how-to-read-value-ranges">How to read ranges →</Link>
                     </p>
@@ -3692,7 +3651,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 )}
                 {consolidation && (
                   <div className="package-shape-note">
-                    <span>Package shape</span>
                     <strong>
                       {teamName(
                         consolidation.headlinerSide === "left"
@@ -3727,7 +3685,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                         ? "Link copied"
                         : shareStatus === "error"
                           ? "Couldn’t copy link"
-                          : "Link saves players, cash, and any edits."}
+                          : ""}
                   </small>
                 </div>
               </div>
@@ -3745,7 +3703,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
             <section className="year-ledger">
               <div className="section-title">
                 <div>
-                  <span>Control years</span>
                   <h2>Value by control year</h2>
                 </div>
               </div>
@@ -3823,7 +3780,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
         </section>
         <details className="tool-help"><summary>How this works</summary><p>Surplus value prices projected production, subtracts salary, and adds up club-control years. Edit a player or the model assumptions to test your view. Surplus value is not an asking price; ranges are scenario allowances, not confidence intervals. <Link href="/methods/surplus-value">How surplus value works</Link>.</p></details>
         <details className="assumptions" id="model-assumptions" tabIndex={-1}>
-          <summary>Model assumptions · {viewLabel(settings.valuationView)} · {discountLabel(settings.timingPreference).short} · edit values</summary>
+          <summary>Edit model assumptions</summary>
         <section className="model-strip">
           <div>
             <span>Value per projected win</span>
@@ -3871,10 +3828,10 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
             <span>July deadline scenario</span>
             <strong>
               {settings.valuationView === "offseason"
-                ? SEASON_COMPLETE ? "Off · 2026 season complete" : "Off · in-season view only"
+                ? SEASON_COMPLETE ? "Off (2026 season complete)" : "Off (in-season view only)"
                 : settings.deadlineBoost > 0
-                  ? "On · current wins + October"
-                  : "Off · baseline value"}
+                  ? "On (current wins and October)"
+                  : "Off"}
             </strong>
           </button>
         </section>
@@ -4274,7 +4231,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   <option value="reliever">Relievers</option>
                   <option value="two-way">Two-way</option>
                   <optgroup label="Individual positions">
-                    {PROJECTION_POSITIONS.map(([value, label]) => <option key={value} value={value}>{value} · {label}</option>)}
+                    {PROJECTION_POSITIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </optgroup>
                 </select>
               </label>
@@ -4298,7 +4255,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 </select>
               </label>
             </div>
-            <div className="projection-context">{toolContext()}<p className="tool-caveat">Forecasts only; salary and contract control are not part of these fWAR totals.</p></div>
+            <div className="projection-context">{toolContext()}</div>
             <details className="tool-help projections-help">
               <summary>How this works</summary>
             <div className="rankings-heading projections-heading">
@@ -4365,13 +4322,12 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
             </div>
             </details>
             <div className="projection-results-bar">
-              <p role="status"><strong>{projectedPlayers.length.toLocaleString("en-US")} {projectedPlayers.length === 1 ? "player" : "players"}</strong> · {settings.projectionSource === "dv" ? "Dugout Value" : "ZiPS"} forecasts</p>
+              <p role="status"><strong>{projectedPlayers.length.toLocaleString("en-US")} {projectedPlayers.length === 1 ? "player" : "players"}</strong></p>
               {(projectionSearch || projectionTeam !== "ALL" || projectionRole !== "all") && (
                 <button type="button" onClick={() => {
                   setProjectionSearch(""); setProjectionTeam("ALL"); setProjectionRole("all"); setProjectionVisible(PROJECTION_PAGE);
                 }}>Clear filters</button>
               )}
-              <span>Scroll sideways for later years and source comparisons.</span>
             </div>
             <div className="three-year-table-wrap" tabIndex={0} aria-label={`Scrollable ${PROJECTION_YEAR_RANGE} projection table`}>
               <div className={`three-year-table${SEASON_COMPLETE ? " future-only" : ""}`}>
@@ -4392,7 +4348,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                         <strong>{player.name}</strong>
                         {editedYears.length > 0 && <b className="adjusted-chip">Edited</b>}
                         <small>
-                          {teamName(player.team)} · {displayPosition(player)} ·
+                          {teamName(player.team)}, {displayPosition(player)},
                           Age {player.age}
                         </small>
                         {(dv || dvDetail[player.id]) && (
@@ -4425,7 +4381,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                               <small>
                                 {season?.projectionBaselineWar?.toFixed(1) ??
                                   "—"}{" "}
-                                {player.source.projection.includes("Steamer") ? "Steamer" : "ZiPS"} · {signedWar(adjustment)}
+                                {player.source.projection.includes("Steamer") ? "Steamer" : "ZiPS"}, {signedWar(adjustment)}
                               </small>
                             )}
                           </div>
@@ -4433,13 +4389,12 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                       })}
                       <strong className="projection-total">
                         {total.toFixed(1)}
-                        <small>fWAR</small>
                       </strong>
                       <div className="projection-war-cell projection-later">
                         {laterWar !== null && dv?.war ? (
                           <>
                             <strong>{laterWar.toFixed(1)}</strong>
-                            <small>{LATER_YEARS.map((year) => (dv.war?.[String(year)] ?? 0).toFixed(1)).join(" · ")}</small>
+                            <small>{LATER_YEARS.map((year) => (dv.war?.[String(year)] ?? 0).toFixed(1)).join(", ")}</small>
                           </>
                         ) : (
                           <>
@@ -4453,7 +4408,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                       >
                         <strong>
                           {dv
-                            ? `${signedWar(Math.abs(change) < 0.05 ? 0 : change)} vs ZiPS*`
+                            ? `${signedWar(Math.abs(change) < 0.05 ? 0 : change)}`
                             : player.futureProjectionUpdate
                             ? "Official ZiPS"
                             : player.seasonUpdate
@@ -4466,7 +4421,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                         </strong>
                         <small>
                           {dv
-                            ? `${editedYears.length ? "Your forecast" : "Dugout Value"} minus ZiPS*, 2027–28`
+                            ? editedYears.length ? "Uses your WAR edit" : ""
                             : editedYears.length
                             ? "Saved model update; excludes your edits"
                             : player.futureProjectionUpdate
@@ -4574,12 +4529,12 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 />
               </label>
               <label>
-                <span>Organization</span>
+                <span>Team</span>
                 <select
                   value={rankingTeam}
                   onChange={(event) => setRankingTeam(event.target.value)}
                 >
-                  <option value="ALL">All organizations</option>
+                  <option value="ALL">All teams</option>
                   {database.teams.map((team) => (
                     <option value={team.abbr} key={team.abbr}>
                       {team.name}
@@ -4609,7 +4564,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 </div>
               </div>
             </div>
-            <div className="ranking-context">{toolContext()}<p className="tool-caveat">Surplus value is not an asking price. Ranges are not confidence intervals.</p></div>
+            <div className="ranking-context">{toolContext()}</div>
             <details className="tool-help rankings-help">
               <summary>How this works</summary>
                 <p>
@@ -4624,7 +4579,8 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     : `discount future seasons ${settings.timingPreference}% a year`}
                   {settings.valuationView === "offseason"
                     ? "; pending free agents are left out."
-                    : "."}
+                    : "."}{" "}
+                  Surplus value is not an asking price. Ranges are not confidence intervals.
                 </p>
                 <Link
                   className="tool-article-link"
@@ -4634,14 +4590,13 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                 </Link>
             </details>
             <div className="ranking-results-bar">
-              <p role="status">{rankingsFiltered ? `${rankedPlayers.length.toLocaleString("en-US")} matching ${rankedPlayers.length === 1 ? "player" : "players"}` : "Top 100 shown by default. Search all players."} <span>Ranks are league-wide.</span></p>
+              <p role="status">{rankingsFiltered ? `${rankedPlayers.length.toLocaleString("en-US")} matching ${rankedPlayers.length === 1 ? "player" : "players"}` : "Top 100 players"}</p>
               {rankingsFiltered && <button type="button" onClick={clearRankingFilters}>Clear filters</button>}
               <div className="ranking-display" role="group" aria-label="Ranking display">
                 {(["compact", "detailed"] as const).map((display) => <button key={display} type="button" aria-pressed={rankingDisplay === display} onClick={() => setRankingDisplay(display)}>{display === "compact" ? "Compact" : "Detailed"}</button>)}
               </div>
             </div>
-            <p className="table-scroll-hint" id="ranking-scroll-hint">Scroll sideways for all columns. Player names stay visible.</p>
-            <div className="ranking-list" tabIndex={0} aria-label="Scrollable player value rankings" aria-describedby="ranking-scroll-hint">
+            <div className="ranking-list" tabIndex={0} aria-label="Scrollable player value rankings">
               <table className={`rankings-table ${rankingDisplay}`}>
                 <caption>{rankingsFiltered ? `${rankedPlayers.length} matching ${rankedPlayers.length === 1 ? "player" : "players"}` : "Top 100 players"} by surplus value, highest first. League-wide ranks before filters.</caption>
                 <thead><tr>
@@ -4666,18 +4621,18 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                       {rankingDisplay === "compact" && isAdjusted(player) && <b className="adjusted-chip">Edited</b>}
                       {rankingDisplay === "detailed" && <>
                       <small>
-                        {teamName(player.team)} · {displayPosition(player)} · Age{" "}
+                        {teamName(player.team)}, {displayPosition(player)}, Age{" "}
                         {player.age}
                         {player.kind === "prospect" && rosterContextLabel(player)
-                          ? ` · ${rosterContextLabel(player)}`
+                          ? `, ${rosterContextLabel(player)}`
                           : ""}
                         {player.kind === "mlb" &&
                         player.tradeProtection &&
                         player.tradeProtection !== "none"
-                          ? ` · ${tradeProtectionLabel(player)}`
+                          ? `, ${tradeProtectionLabel(player)}`
                           : ""}
                         {player.kind === "mlb" && player.availability
-                          ? ` · ${player.availability.status} in the source snapshot`
+                          ? `, ${player.availability.status} in the source snapshot`
                           : ""}
                       </small>
                       <small className="ranking-drivers">
@@ -4685,9 +4640,9 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                         result?.clubControlThrough != null &&
                         result.clubControlWar != null &&
                         result.clubControlSalary != null
-                          ? `${contractLabel(player, result)} · ${result.clubControlWar.toFixed(1)} fWAR · ${money(result.clubControlSalary)} salary`
+                          ? `${contractLabel(player, result)}, ${result.clubControlWar.toFixed(1)} fWAR, ${money(result.clubControlSalary)} salary`
                           : player.kind === "prospect"
-                            ? `ETA ${player.eta} · ${(result?.expectedWar ?? 0).toFixed(1)} expected fWAR`
+                            ? `ETA ${player.eta}, ${(result?.expectedWar ?? 0).toFixed(1)} expected fWAR`
                             : ""}
                       </small>
                       {(isAdjusted(player) || result?.fgTradeValueRank ||
@@ -4720,7 +4675,7 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     </th>
                     <td className="num" title="League-wide rank">{leagueRanks.get(player.id)}</td>
                     <td><abbr title={teamName(player.team)}>{player.team}</abbr></td>
-                    <td>{player.kind === "mlb" ? result.rows.filter((row) => !row.excluded && !row.optedOut && (result.clubControlThrough == null || row.year <= result.clubControlThrough)).length : `Prospect · ETA ${player.eta}`}</td>
+                    <td>{player.kind === "mlb" ? result.rows.filter((row) => !row.excluded && !row.optedOut && (result.clubControlThrough == null || row.year <= result.clubControlThrough)).length : `Prospect, ETA ${player.eta}`}</td>
                     {rankingDisplay === "detailed" && <td><span className={`type-pill ${player.kind}`}>
                       {player.kind === "prospect" ? `${player.fv} FV` : "MLB"}
                     </span></td>}
@@ -4774,9 +4729,9 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                     rates first (offseason view, default settings).
                   </p>
                   <p className="method-byline">
-                    Model snapshot · {(
+                    Model snapshot, {(
                       database.meta.mlbCount + database.meta.prospectCount
-                    ).toLocaleString()} players · Data as of {prettyDate(database.meta.refreshed)}
+                    ).toLocaleString()} players, Data as of {prettyDate(database.meta.refreshed)}
                   </p>
                 </div>
                 <div className="method-hero-actions">
@@ -4801,7 +4756,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
               <div className="method-layout">
                 <article className="method-story">
                   <section>
-                    <span className="method-step">01 · The basic idea</span>
                     <h3>Surplus value, not player quality</h3>
                     <p>
                       A five-win player on a market salary helps his team plenty
@@ -4834,7 +4788,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   </section>
 
                   <section>
-                    <span className="method-step">02 · Projecting major leaguers</span>
                     <h3>Start with ZiPS, then update it for this season</h3>
                     <p>
                       During the season, the model uses FanGraphs Depth Charts
@@ -5039,7 +4992,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   </section>
 
                   <section>
-                    <span className="method-step">03 · Contracts and arbitration</span>
                     <h3>Control is valuable only at the right price</h3>
                     <p>
                       Guaranteed salaries are taken from RosterResource. Club,
@@ -5087,7 +5039,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   </section>
 
                   <section>
-                    <span className="method-step">04 · Prospects and recent graduates</span>
                     <h3>Let scouting speak where projections are weakest</h3>
                     <p>
                       Prospect values use FanGraphs’ July 2026 surplus-value table
@@ -5128,7 +5079,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   </section>
 
                   <section>
-                    <span className="method-step">05 · Risk and ranges</span>
                     <h3>The midpoint is the estimate. The range is a stress test.</h3>
                     <p>
                       MLB ranges begin with 10% model uncertainty. Every two
@@ -5177,7 +5127,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   </section>
 
                   <section>
-                    <span className="method-step">06 · Building a package</span>
                     <h3>Add the assets, then check the shape of the deal</h3>
                     <p>
                       Player midpoints and entered cash or retained salary add
@@ -5217,7 +5166,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   </section>
 
                   <section>
-                    <span className="method-step">07 · Discovering a trade</span>
                     <h3>Find the need first, then search the market</h3>
                     <p>
                       The Trade finder ranks each team against the league at the
@@ -5254,7 +5202,6 @@ export default function TradeWorkspace({ initialTab = "trade" }: { initialTab?: 
                   </section>
 
                   <section>
-                    <span className="method-step">08 · What the model cannot know</span>
                     <h3>A starting point, not a front office in a browser</h3>
                     <p>
                       Public data cannot see a club&apos;s private medical review,

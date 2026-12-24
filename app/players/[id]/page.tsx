@@ -1,100 +1,80 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { breadcrumbJsonLd, metaDescription, pageMetadata, webPageJsonLd } from "../../seo";
+import type { ReactNode } from "react";
+import { breadcrumbJsonLd, longDate, metaDescription, pageMetadata, webPageJsonLd } from "../../seo";
 import { JsonLd } from "../../json-ld";
 import { Publication } from "../../site-shell";
-import { getProfile, modelContext, money, percent, profiles, sotoOptionValues } from "../profiles";
-import { getDirectoryPlayerBySlug, getPlayerDirectory } from "../directory";
-import { getTeamSlugByAbbr } from "../../teams/team-data";
+import { getCaseStudy, money, percent, sotoOptionValues } from "../profiles";
+import { getDirectoryPlayerBySlug, getPlayerDirectory, type DirectoryPlayer } from "../directory";
+import { getTeamByAbbr, teamDataMeta } from "../../teams/team-data";
 
 export function generateStaticParams() {
-  const caseStudyParams = profiles.map((profile) => ({ id: profile.id }));
-  const directoryParams = getPlayerDirectory().map((p) => ({ id: p.slug }));
-  return [...caseStudyParams, ...directoryParams];
+  return getPlayerDirectory().map((p) => ({ id: p.slug }));
+}
+
+const years = (n: number) => `${n} year${n === 1 ? "" : "s"}`;
+const title = (p: DirectoryPlayer) => `${p.name} 2027 projection, contract and trade value`;
+
+/** The page's answer in two or three plain sentences. It leads the page and supplies the search description. */
+function answer(p: DirectoryPlayer): string {
+  const team = getTeamByAbbr(p.team)?.name;
+  const war = p.war2027 != null ? `${p.name} projects for ${p.war2027.toFixed(1)} WAR in 2027${p.playingTime ? ` over ${p.playingTime}` : ""}, according to ${p.source}.` : "";
+  const fa = p.freeAgent;
+  if (fa?.status === "signed" && fa.years && fa.total != null) {
+    const deal = `He signed with the ${team} for ${years(fa.years)} and ${money(fa.total)}${fa.date ? ` on ${longDate(fa.date)}` : ""}.`;
+    const value = fa.gap != null ? ` Dugout Value puts his production over those years at ${money(fa.total - fa.gap)}, ${money(Math.abs(fa.gap))} ${fa.gap > 0 ? "less" : "more"} than the contract.` : "";
+    return `${war} ${deal}${value}`.trim();
+  }
+  if (fa?.status === "available") {
+    const value = fa.modelTotal != null && fa.modelYears ? ` Dugout Value puts his production over ${years(fa.modelYears)} at ${money(fa.modelTotal)}.` : "";
+    const market = fa.marketTotal != null ? ` Published contract forecasts average ${money(fa.marketTotal)} over ${fa.marketYears}.` : "";
+    return `${war} He is a free agent.${value}${market}`.trim();
+  }
+  if (p.kind === "prospect") return `${p.name} is a ${team ? `${team} ` : ""}prospect. Dugout Value estimates his surplus value at ${money(p.surplus)}, based on his scouting grade.`;
+  const control = p.controlThrough ? `${team ? `The ${team} control` : "His team controls"} him through ${p.controlThrough}, and his` : "His";
+  return `${war} ${control} estimated surplus value is ${money(p.surplus)}, within a range of ${money(p.low)} to ${money(p.high)}.`.trim();
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const entry = getProfile(id);
-  if (entry) {
-    return pageMetadata({
-      title: `${entry.profile.name}: model case study`,
-      description: metaDescription(entry.profile.deck),
-      path: `/players/${id}`,
-    });
-  }
-  const dirPlayer = getDirectoryPlayerBySlug(id);
-  if (!dirPlayer) return {};
-  const faClause = dirPlayer.isFreeAgent && dirPlayer.faModelTotal != null
-    ? ` Free-agent model valuation: ${money(dirPlayer.faModelTotal)}${dirPlayer.faModelYears ? ` over ${dirPlayer.faModelYears} yrs` : ""}.`
-    : ` Estimated trade surplus value: ${money(dirPlayer.surplus)} (range ${money(dirPlayer.low)} to ${money(dirPlayer.high)}).`;
-  return pageMetadata({
-    title: `${dirPlayer.name} 2027 projection, contract & trade value`,
-    description: metaDescription(
-      `${dirPlayer.name} (${dirPlayer.position}${dirPlayer.team ? `, ${dirPlayer.team}` : ""}) 2027 Dugout Value projection${dirPlayer.war2027 != null ? `: ${dirPlayer.war2027.toFixed(1)} WAR` : ""}.${faClause}`
-    ),
-    path: `/players/${id}`,
-  });
+  const player = getDirectoryPlayerBySlug(id);
+  return player ? pageMetadata({ title: title(player), description: metaDescription(answer(player)), path: `/players/${id}` }) : {};
 }
 
-export default async function PlayerProfile({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const entry = getProfile(id);
-
-  if (entry) {
-    const { profile, estimate } = entry;
-    const sotoPaths = id === "mlb-665742" ? sotoOptionValues() : null;
-    return (
-      <Publication>
-        <JsonLd
-          data={[
-            webPageJsonLd({
-              type: "ProfilePage",
-              title: `${profile.name}: model case study`,
-              description: profile.deck,
-              path: `/players/${id}`,
-              about: { "@type": "Person", name: profile.name, ...(id.startsWith("mlb-") ? { identifier: `MLBAM:${id.slice(4)}` } : {}) },
-            }),
-            breadcrumbJsonLd([["Players", "/players"], [profile.name, `/players/${id}`]]),
-          ]}
-        />
-        <article className="longform">
-          <Link className="back-link" href="/players">← All players &amp; case studies</Link>
-          <header>
-            <h1>{profile.name}</h1>
-            <p className="article-deck">{profile.deck}</p>
-            <div className="story-meta">{modelContext.playerDataAsOf} player data · Model {modelContext.modelVersion} · Offseason view, 2027 onward</div>
-          </header>
-          <div className="article-body">
-            <p className="article-lead">The default model estimates {money(estimate.total)} in surplus value from 2027 onward, with a sensitivity range of {money(estimate.low)} to {money(estimate.high)}. The range comes from model assumptions; it is not a measured trade-price interval.</p>
-            {id === "mlb-665742" && sotoPaths && <>
-              <h2>The opt-out changes the answer</h2><p>Soto can leave after 2029, while the Mets can void his opt-out by adding $40 million to the final ten years of his deal. The model treats 2030–39 as one option block. With the same projections and settings, his total remaining value changes by path:</p>
-              <ul><li><strong>Default player option:</strong> {money(sotoPaths.option.total)} through 2039.</li><li><strong>Soto leaves after 2029:</strong> {money(sotoPaths.walks.total)} through 2029.</li><li><strong>Mets void the opt-out:</strong> {money(sotoPaths.voided.total)} through 2039.</li></ul>
-              <p>These are contract scenarios rather than forecasts of either side’s decision. The model’s annual salary inputs allocate contract cost for its calculation; they do not reproduce the full cash schedule.</p>
-              <p><Link href="/ledger/soto-mets-contract-2024">See the dated contract record and sources</Link>.</p>
-            </>}
-            {id === "mlb-805808" && <>
-              <h2>The long horizon matters</h2><p>The model counts {estimate.totalWar?.toFixed(1)} projected wins through {estimate.controlThrough} and {money(estimate.totalSalary ?? 0)} in modeled salary over those years. Its estimate includes {money(estimate.extrapolatedValue)} from seasons after the {entry.player.agingModel?.anchorYear} projection anchor, about {percent(estimate.extrapolatedShare ?? 0)} of the total. Those later years come from an aging model, so the ranking depends heavily on how that extension holds up.</p>
-              <p>McGonigle’s modeled salary and long team control raise his estimate. The later projection years are a large source of uncertainty in that figure.</p>
-            </>}
-            {id === "mlb-592450" && <>
-              <h2>Salary offsets the projection</h2><p>The model counts {estimate.totalWar?.toFixed(1)} projected wins through {estimate.controlThrough}, alongside {money(estimate.totalSalary ?? 0)} in remaining modeled salary. Judge’s production still has substantial modeled market value, but the salary absorbs most of it in the surplus calculation.</p>
-              <p>The result follows directly from the model’s use of projected wins minus salary. It is a surplus-value estimate, not a measure of Judge’s importance to the Yankees.</p>
-            </>}
-            <p><Link href="/tools/trade">Open the trade builder</Link> to change the projection, contract, or model settings. <Link href="/analysis/what-trade-value-measures">Read what trade value measures</Link>.</p>
-            <p className="source-line">Player database: {modelContext.playerDataAsOf}. Model version {modelContext.modelVersion}. Public projections and contract sources are listed in <Link href="/methods#data">Methods &amp; data</Link>.</p>
-          </div>
-        </article>
-      </Publication>
-    );
+/** Extra sections for two players whose contracts show how the model works. */
+function caseStudy(id: string): ReactNode {
+  const study = getCaseStudy(id);
+  if (!study) return null;
+  const { estimate, player } = study;
+  if (id === "mlb-665742") {
+    const paths = sotoOptionValues();
+    return paths && <>
+      <h2>How Soto’s opt-out changes his surplus value</h2>
+      <p>Soto can leave after 2029. The Mets can void that opt-out by adding $40 million to the final ten years of his deal. His surplus value depends on which happens:</p>
+      <ul>
+        <li><strong>He decides after 2029 (the default):</strong> {money(paths.option.total)}</li>
+        <li><strong>He leaves after 2029:</strong> {money(paths.walks.total)}</li>
+        <li><strong>The Mets void the opt-out:</strong> {money(paths.voided.total)}</li>
+      </ul>
+      <p><Link href="/ledger/soto-mets-contract-2024">Contract terms and sources</Link></p>
+    </>;
   }
+  return <>
+    <h2>Why McGonigle ranks so high</h2>
+    <p>The model counts {estimate.totalWar?.toFixed(1)} projected wins through {estimate.controlThrough} against {money(estimate.totalSalary ?? 0)} in salary. Seasons after {player.agingModel?.anchorYear} extend his projection with an aging curve and supply {`${money(estimate.extrapolatedValue)}, or `}{percent(estimate.extrapolatedShare ?? 0)} of the total. Those years are the least certain part of the estimate.</p>
+  </>;
+}
 
+export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const player = getDirectoryPlayerBySlug(id);
   if (!player) notFound();
 
-  const teamSlug = getTeamSlugByAbbr(player.team);
+  const team = getTeamByAbbr(player.team);
+  const facts = [player.position, player.freeAgent?.status === "available" ? "free agent" : null, player.age != null ? `age ${player.age}` : null].filter(Boolean).join(", ");
   const mlbam = player.id.startsWith("mlb-") ? player.id.slice(4) : null;
+  const showSalary = player.seasons.some((s) => s.salary != null);
 
   return (
     <Publication>
@@ -102,13 +82,16 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
         data={[
           webPageJsonLd({
             type: "ProfilePage",
-            title: `${player.name} 2027 projection, contract & trade value`,
-            description: `${player.name} 2027 Dugout Value projection, contract summary, and estimated trade surplus value.`,
+            title: title(player),
+            description: answer(player),
             path: `/players/${player.slug}`,
+            dateModified: teamDataMeta.updated,
             about: {
               "@type": "Person",
               name: player.name,
-              ...(mlbam ? { identifier: `MLBAM:${mlbam}` } : {}),
+              jobTitle: "Baseball player",
+              ...(team ? { memberOf: { "@type": "SportsTeam", name: team.name, sport: "Baseball" } } : {}),
+              ...(mlbam ? { identifier: `MLBAM:${mlbam}`, sameAs: `https://www.mlb.com/player/${mlbam}` } : {}),
             },
           }),
           breadcrumbJsonLd([["Players", "/players"], [player.name, `/players/${player.slug}`]]),
@@ -117,70 +100,38 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
       <article className="longform">
         <Link className="back-link" href="/players">← All players</Link>
         <header>
-          <p className="eyebrow">
-            {player.position}
-            {player.team ? ` · ${player.team}` : ""}
-            {player.age != null ? ` · Age ${player.age}` : ""}
-            {player.isFreeAgent ? " · 2026–27 Free Agent" : ""}
-          </p>
           <h1>{player.name}</h1>
-          <p className="article-deck">
-            2027 projection, contract outlook, and estimated trade surplus value from Dugout Value’s default model.
-          </p>
-          <div className="story-meta">
-            <span>Data refreshed {modelContext.playerDataAsOf}</span>
-            <span>·</span>
-            <span>Model {modelContext.modelVersion}</span>
-            <span>·</span>
-            <span>2027 onward</span>
-          </div>
+          <p className="page-facts">{team && <Link href={`/teams/${team.slug}`}>{team.name}</Link>}<span>{facts}</span></p>
         </header>
-
         <div className="article-body">
-          <p className="article-lead">
-            {player.isFreeAgent && player.faModelTotal != null ? (
-              <>
-                Dugout Value’s free-agent pricing model values <strong>{player.name}</strong> at{" "}
-                <strong>{money(player.faModelTotal)}</strong>
-                {player.faModelYears ? ` over ${player.faModelYears} year${player.faModelYears === 1 ? "" : "s"}` : ""}
-                {player.faMarketTotal != null ? `, compared with a public market consensus of ${money(player.faMarketTotal)}${player.faMarketYears ? ` (${player.faMarketYears})` : ""}` : ""}.
-              </>
-            ) : (
-              <>
-                The default trade model estimates <strong>{money(player.surplus)}</strong> in surplus value for{" "}
-                <strong>{player.name}</strong> from 2027 onward (sensitivity range: {money(player.low)} to {money(player.high)}).
-              </>
-            )}
-          </p>
+          <p className="article-lead">{answer(player)}</p>
+          {player.freeAgent?.source && <p className="source-line"><a href={player.freeAgent.source}>Contract report</a></p>}
 
-          <h2>Projection &amp; valuation summary</h2>
-          <ul>
-            {player.war2027 != null && <li><strong>2027 projected WAR:</strong> {player.war2027.toFixed(1)} fWAR</li>}
-            {player.war2028 != null && <li><strong>2028 projected WAR:</strong> {player.war2028.toFixed(1)} fWAR</li>}
-            <li><strong>Modeled total WAR (2027+):</strong> {player.totalWar.toFixed(1)} WAR{player.controlThrough ? ` through ${player.controlThrough}` : ""}</li>
-            <li><strong>Modeled remaining salary:</strong> {money(player.totalSalary)}</li>
-            <li><strong>Estimated trade surplus value:</strong> {money(player.surplus)} (range {money(player.low)} to {money(player.high)})</li>
-          </ul>
-
-          <div className="article-tool-cta">
-            <div>
-              <p className="eyebrow">Test different assumptions</p>
-              <p style={{ margin: "4px 0 0", fontSize: "14px", color: "#42515a" }}>
-                Adjust {player.name}’s projection, contract, or win price in the interactive trade builder.
-              </p>
+          {player.seasons.length > 0 && <>
+            <h2>Projections by season</h2>
+            <div className="article-table-wrap">
+              <table>
+                <thead><tr><th scope="col">Season</th><th scope="col" className="num">Projected WAR</th>{showSalary && <th scope="col" className="num">Salary</th>}</tr></thead>
+                <tbody>
+                  {player.seasons.map((s) => (
+                    <tr key={s.year}>
+                      <th scope="row">{s.year}</th>
+                      <td className="num">{s.war.toFixed(1)}</td>
+                      {showSalary && <td className="num">{s.salary != null ? money(s.salary) : "—"}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <Link className="solid-link" href="/tools/trade">Open trade builder →</Link>
-          </div>
+          </>}
+
+          {caseStudy(player.id)}
 
           <p className="section-links">
-            {teamSlug && <Link className="text-link" href={`/teams/${teamSlug}`}>View {player.team} 2027 team outlook →</Link>}
-            <Link className="text-link" href="/tools/projections">Compare in player projections →</Link>
-            {player.isFreeAgent && <Link className="text-link" href="/tools/free-agents">Open free-agent tracker →</Link>}
-            <Link className="text-link" href="/tools/gm">Try {player.name} in GM mode →</Link>
+            <Link className="solid-link" href="/tools/trade">Build a trade</Link>
+            <Link className="text-link" href="/methods/surplus-value">What surplus value means</Link>
           </p>
-          <p className="source-line">
-            Player database: {modelContext.playerDataAsOf}. Model version {modelContext.modelVersion}. Values are model estimates, not club valuations. <Link href="/methods#data">Methods &amp; data</Link>.
-          </p>
+          <p className="source-line">{`Signings and trades through ${longDate(teamDataMeta.updated)}.`}</p>
         </div>
       </article>
     </Publication>
