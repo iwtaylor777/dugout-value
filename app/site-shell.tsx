@@ -1,10 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { getSearchIndex } from "./search-index";
+import { SiteSearch } from "./site-search";
 import { ToolsNavigation } from "./tools-navigation";
 
 export function SiteHeader({ active }: { active?: "home" | "analysis" | "tools" | "methods" | "about" }) {
+  const searchIndex = getSearchIndex();
   return <header className="publication-header">
     <Link className="publication-brand" href="/" aria-label="Dugout Value home"><span className="brand-diamond" aria-hidden="true">D</span><span>Dugout Value</span></Link>
+    <SiteSearch items={searchIndex} variant="header" enableShortcut />
     <nav aria-label="Main navigation">
       <Link href="/" aria-current={active === "home" ? "page" : undefined}>Home</Link>
       <Link href="/analysis" aria-current={active === "analysis" ? "page" : undefined}>Analysis</Link>

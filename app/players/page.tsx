@@ -5,7 +5,8 @@ import { JsonLd } from "../json-ld";
 import { Publication } from "../site-shell";
 import { money } from "./profiles";
 import { getPlayerDirectory } from "./directory";
-import { getTeamByAbbr, teamDataMeta } from "../teams/team-data";
+import { getAllTeams, getTeamByAbbr, teamDataMeta } from "../teams/team-data";
+import { PlayersDirectoryTable, type DirectoryRow } from "./players-directory-table";
 
 const title = "2027 MLB player projections and trade values";
 const description = "2027 WAR projections and estimated surplus value for 150 MLB players and free agents, ranked by surplus value.";
@@ -14,6 +15,43 @@ export const metadata: Metadata = pageMetadata({ title, description, path: "/pla
 
 export default function Players() {
   const directory = getPlayerDirectory();
+  const teamNameByAbbr = new Map(getAllTeams().map((t) => [t.abbr, t.name]));
+
+  const rows: DirectoryRow[] = directory.map((p) => {
+    const teamInfo = getTeamByAbbr(p.team);
+    return {
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      team: p.team,
+      teamName: p.freeAgent?.status === "available" ? "Free agent" : teamInfo?.name ?? "—",
+      position: p.position,
+      war2027: p.war2027,
+      surplusFormatted: p.freeAgent && p.freeAgent.status !== "staying" ? "—" : money(p.surplus),
+      controlLabel: p.freeAgent ? "—" : (p.controlThrough != null ? String(p.controlThrough) : "—"),
+      isFreeAgent: p.freeAgent?.status === "available",
+    };
+  });
+
+  const teamAbbrs = Array.from(new Set(directory.map((p) => p.team).filter((t): t is string => Boolean(t)))).sort();
+  const teams = teamAbbrs.map((abbr) => ({ abbr, name: teamNameByAbbr.get(abbr) ?? abbr }));
+  const POSITION_ORDER = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "OF", "DH", "SP", "RP", "P", "TWP"];
+  const positionSet = new Set<string>();
+  for (const p of directory) {
+    for (const part of p.position.split("/")) {
+      const trimmed = part.trim();
+      if (trimmed && trimmed !== "—") positionSet.add(trimmed);
+    }
+  }
+  const positions = Array.from(positionSet).sort((a, b) => {
+    const ia = POSITION_ORDER.indexOf(a);
+    const ib = POSITION_ORDER.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+
   return (
     <Publication>
       <JsonLd
@@ -29,32 +67,7 @@ export default function Players() {
         <h1>Players</h1>
         <p>2027 projections and <Link href="/methods/surplus-value">surplus value</Link> for 150 players.</p>
       </header>
-      <div className="article-table-wrap row-links">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Player</th>
-              <th scope="col">Team</th>
-              <th scope="col">Position</th>
-              <th scope="col" className="num">2027 WAR</th>
-              <th scope="col" className="num">Surplus value</th>
-              <th scope="col" className="num">Controlled through</th>
-            </tr>
-          </thead>
-          <tbody>
-            {directory.map((p) => (
-              <tr key={p.id}>
-                <th scope="row"><Link href={`/players/${p.slug}`}>{p.name}</Link></th>
-                <td>{p.freeAgent?.status === "available" ? "Free agent" : getTeamByAbbr(p.team)?.name ?? "—"}</td>
-                <td>{p.position}</td>
-                <td className="num">{p.war2027 != null ? p.war2027.toFixed(1) : "—"}</td>
-                <td className="num">{p.freeAgent && p.freeAgent.status !== "staying" ? "—" : money(p.surplus)}</td>
-                <td className="num">{p.freeAgent ? "—" : p.controlThrough ?? "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <PlayersDirectoryTable rows={rows} teams={teams} positions={positions} />
       <p className="page-end-link"><Link className="text-link" href="/tools/projections">Search all player projections →</Link></p>
     </Publication>
   );
