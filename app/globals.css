@@ -3869,6 +3869,18 @@ footer {
   font-size: 11px;
   line-height: 1.4;
 }
+.timing-presets .view-summary-note {
+  margin: 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.timing-presets .view-summary-note strong {
+  font-weight: 700;
+}
+.assumptions .model-strip > :last-child {
+  border-right: 0;
+}
 .tool-article-link {
   display: inline-block;
   margin-top: 8px;

@@ -73,7 +73,7 @@ test("trade route presents the reviewed snapshot, the offseason default and the 
   const html = await response.text();
   assert.match(html, /<h1>Trade builder<\/h1>/);
   assert.match(html, /Data from <!-- -->October 18, 2026/);
-  assert.match(html, /Off \(2026 season complete\)/);
+  assert.doesNotMatch(html, /Off \(2026 season complete\)/);
   assert.match(html, /Pittsburgh Pirates give up \$40\.5M more at the midpoint/);
   assert.match(html, /49\.7% of the larger side/);
   assert.match(html, /The ranges don’t overlap/);
@@ -271,3 +271,31 @@ test("GM mode starts with browsing and bidding, not a premature simulation butto
   assert.match(html, /2027 budget in millions/);
   assert.match(html, /Game limits/);
 });
+
+test("offseason mode omits disabled controls in Model Assumptions and Trade Finder, and /methods reflects live tool count", async () => {
+  const tradeHtml = (await (await render("/tools/trade")).text()).replaceAll("<!-- -->", "");
+  const assumptionsMatch = tradeHtml.match(/<details class="assumptions"[\s\S]*?<\/details>/);
+  assert.ok(assumptionsMatch, "Model assumptions details block should render");
+  const assumptionsHtml = assumptionsMatch[0];
+  const stripMatch = assumptionsHtml.match(/<section class="model-strip">([\s\S]*?)<\/section>/);
+  assert.ok(stripMatch, "Model summary strip should render");
+  assert.equal((stripMatch[1].match(/<div>/g) ?? []).length, 5);
+  assert.doesNotMatch(stripMatch[1], /<button\b/);
+  assert.doesNotMatch(assumptionsHtml, /<(?:button|input|select)\b[^>]*\bdisabled\b/);
+  assert.match(assumptionsHtml, /class="view-summary-note"/);
+  assert.match(assumptionsHtml, /2026 regular season complete/);
+  assert.doesNotMatch(assumptionsHtml, /Custom deadline boost|October SP benchmark|October workload equivalent|July deadline scenario/);
+
+  const finderHtml = (await (await render("/tools/finder")).text()).replaceAll("<!-- -->", "");
+  const controlsMatch = finderHtml.match(/<div class="discovery-controls[^"]*">([\s\S]*?)<\/div>/);
+  assert.ok(controlsMatch, "Trade Finder controls should render");
+  assert.equal((controlsMatch[1].match(/<select\b/g) ?? []).length, 2);
+  assert.doesNotMatch(controlsMatch[1], /\bdisabled\b/);
+  assert.doesNotMatch(controlsMatch[1], /Team pool/);
+  assert.match(finderHtml, /Team pool: All other teams/);
+
+  const methodsHtml = (await (await render("/methods")).text()).replaceAll("<!-- -->", "");
+  assert.match(methodsHtml, /The trade builder, trade finder, value rankings and GM mode all use this model\./);
+  assert.doesNotMatch(methodsHtml, /Everything in the four tools comes from this model\./);
+});
+
