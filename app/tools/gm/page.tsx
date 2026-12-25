@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({ title: "MLB GM simulator: run a
 export default function GmPage() {
   return <Publication active="tools">
     <JsonLd data={webPageJsonLd({ type: "WebApplication", title, description, path: "/tools/gm" })} />
-    <header className="section-intro roster-tool-intro gm-intro"><h1>GM mode</h1><p>Sign free agents, make trades, then simulate the 2027 season.</p><nav className="roster-tool-links" aria-label="GM Mode guides"><DisclosureLink target="gm-how-it-works">Game rules</DisclosureLink><Link href="/tools/depth-chart">Depth charts</Link><Link href="/tools/free-agents">Free-agent tracker</Link></nav></header>
+    <header className="section-intro roster-tool-intro gm-intro"><div className="gm-intro-head"><h1>GM mode</h1><nav className="roster-tool-links" aria-label="GM Mode guides"><DisclosureLink target="gm-how-it-works">Game rules</DisclosureLink><Link href="/tools/depth-chart">Depth charts</Link><Link href="/tools/free-agents">Free-agent tracker</Link></nav></div><p>Sign free agents, make trades, then simulate the 2027 season.</p></header>
     <GmMode />
     <details className="dv-war-notes roster-method" id="gm-how-it-works">
       <summary>How the simulation works</summary>

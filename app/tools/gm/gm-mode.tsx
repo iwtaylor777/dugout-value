@@ -40,7 +40,8 @@ const outcomeLabels: Record<string, string> = { signed: "Signed with you", lost:
 const newSeed = () => Math.floor(Math.random() * 1e9) + 1;
 const label = (pid: string, i?: string) => `${V[pid]?.n ?? faRows.get(pid)?.name ?? ctx.players.find(p => p.pid === pid)?.n ?? pid}${i?.endsWith("-bat") ? " (hitting)" : i?.endsWith("-pit") ? " (pitching)" : ""}`;
 const defaultOffer = () => ({ years: "", total: "" });
-const TABS = ["fa", "trade", "roster", "moves"] as const;
+const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 10 > 3 || [11, 12, 13].includes(n % 100) ? 0 : n % 10]}`;
+type GmTab = "fa" | "trade" | "roster" | "moves" | "market";
 const contractType = (type: string) => type.startsWith("arb") ? "arbitration estimate" : type === "preArb" || type === "prearb" ? "pre-arbitration estimate" : type === "clubOption" ? "club option" : type === "playerOption" ? "player option" : type === "mutualOption" ? "mutual option" : type === "fixed" ? "contract" : "estimate";
 const contractBrief = (contract: ReturnType<typeof playerContract>) => contract.minorInvite ? "Non-roster invite, no MLB payroll charge modeled" : contract.prospect ? "Prospect, no MLB payroll charge modeled" : `${contract.salary != null ? `${money(contract.salary)} salary, ` : ""}${money(contract.hit)} budget hit in 2027`;
 
@@ -55,7 +56,10 @@ export function GmMode() {
   const [recovery, setRecovery] = useState("");
   const [pendingReset,setPendingReset]=useState<{team:string;competitive:boolean}|null>(null);
   const [highOffer,setHighOffer]=useState("");
-  const [tab, setTab] = useState<"roster" | "fa" | "trade" | "moves">("fa");
+  const [tab, setTab] = useState<GmTab>("fa");
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [stickyOffset, setStickyOffset] = useState(96);
+  const stickyRef = useRef<HTMLElement | null>(null);
   const [offers, setOffers] = useState<Record<string, { years: string; total: string; note?: string; ok?: boolean }>>({});
   const [faQuery, setFaQuery] = useState("");
   const [faPos, setFaPos] = useState("All");
@@ -116,6 +120,19 @@ export function GmMode() {
     if (!loaded) return;
     try { window.sessionStorage.setItem("dugout-gm-session-v2", encodeGame(moves)); } catch { /* Private browsing may block storage; share links still work. */ }
   }, [loaded, moves]);
+  useEffect(() => {
+    const el = stickyRef.current;
+    if (!el) return;
+    const measure = () => {
+      const top = parseFloat(getComputedStyle(el).top) || 0;
+      setStickyOffset(Math.ceil(el.getBoundingClientRect().height + top + 14));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const league = useMemo(() => buildLeague(ctx, moves), [moves]);
   const objective = useMemo(()=>offseasonObjective(ctx,moves),[moves.team,moves.budget]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -201,6 +218,7 @@ export function GmMode() {
     if ((moves.journal?.length ?? 0)>0) {const saved=encodeGame(moves);setRecovery(saved);try {window.sessionStorage.setItem("dugout-gm-recovery",saved);} catch { /* Recovery remains available in this session. */ }}
     runVersion.current++;
     setMoves(createGame(team,moves.seed,competitiveMode));
+    if (!competitiveMode) setTab((current) => (current === "market" ? "fa" : current));
     setOffers({}); setGive([]); setGet([]); setTradeNote(null); setResults(null); setPartner("");
     setFaQuery(""); setFaPos("All"); setFaBudgetOnly(false); setFaAlternatives(false); setBidRoles({}); setFaLimit(20); setGiveQuery(""); setGetQuery(""); setCashAmount("0"); setCashDirection("send"); setRunning(false);
     setBudgetDraft(null);
@@ -289,8 +307,9 @@ export function GmMode() {
         setMarketNews(next.news??[]);
         setShowSigningLedger(false);
         setOffers({}); setGive([]); setGet([]); setTradeNote(null);
+        setTab("market");
         setFeedback({ tone: "success", text: `Round ${next.moves.market!.round} complete. ${next.moves.market!.round === MARKET_ROUNDS ? "Bidding is closed. You can still trade, undo moves, or sign remaining free agents. Get within budget to simulate the season." : "Review the activity, then keep, revise, or withdraw your offers before advancing."}` });
-        requestAnimationFrame(() => document.getElementById("gm-offer-results")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        setTimeout(() => document.getElementById("gm-offer-results")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
       } catch { setFeedback({ tone: "error", text: "The market round could not finish. Your offers are unchanged; try again." }); }
       finally { setRunning(false); }
     }, 30);
@@ -371,7 +390,22 @@ export function GmMode() {
   const room = budget - payroll;
   const impact = results ? resultImpact(results.you.mean - results.base.mean, results.you.playoffs - results.base.playoffs) : null;
   const mine = ranks[moves.team];
-  const showTab = (next: typeof tab) => {
+  const activeTab: GmTab = !competitive && tab === "market" ? "fa" : tab;
+  const tabItems: readonly [GmTab, string][] = competitive
+    ? [
+        ["fa", "Free agents"],
+        ["trade", "Trades"],
+        ["roster", "Your roster"],
+        ["moves", `Your moves (${moves.signings.length + moves.trades.length})`],
+        ["market", bidding ? `Market desk (${moves.market!.bids.length} ${moves.market!.bids.length === 1 ? "offer" : "offers"})` : "Market desk"],
+      ]
+    : [
+        ["fa", "Free agents"],
+        ["trade", "Trades"],
+        ["roster", "Your roster"],
+        ["moves", `Your moves (${moves.signings.length + moves.trades.length})`],
+      ];
+  const showTab = (next: GmTab) => {
     setFeedback(null); setTradeNote(null);
     setTab(next);
     document.getElementById(`gm-tab-${next}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -380,118 +414,164 @@ export function GmMode() {
   const exploreTrade = (pid: string) => { setGive([pid]); setGet([]); setGiveQuery(""); setGetQuery(""); setCashAmount("0"); setTradeNote(null); showTab("trade"); setFeedback({ tone: "success", text: `${label(pid)} is in your trade offer. Choose a partner, then decide what to ask for or include.` }); };
 
   return (
-    <section className="gm" aria-label="GM Mode offseason game" aria-busy={running}>
-      <aside className="gm-live-status" aria-label="Your offseason status"><div><strong>{teamName}</strong><span>{money(Math.abs(room))} {room<0?"over budget":"available"}, {alloc.total.toFixed(1)} WAR, {objective.label}</span><button type="button" disabled={running||!!pendingReset} onClick={()=>showTab("fa")}>Browse players</button></div>{pendingReset?<div role="group" aria-label="Confirm new offseason"><p>Start a new offseason? Your current game will be kept as a recovery link.</p><button type="button" onClick={()=>reset(pendingReset.team,pendingReset.competitive,true)}>Start new offseason</button><button type="button" onClick={()=>setPendingReset(null)}>Keep playing</button></div>:feedback&&<p role="status" data-tone={feedback.tone}>{feedback.text}</p>}</aside>
-      {recovery && <p className="gm-note">An earlier save is preserved. <button type="button" onClick={()=>copy(createGmShareUrl(window.location.href,recovery),"recovery link")}>Copy recovery link</button></p>}
+    <section className="gm" aria-label="GM Mode offseason game" aria-busy={running} style={{ ["--gm-sticky-offset" as string]: `${stickyOffset}px` }}>
+      <aside ref={stickyRef} className="gm-live-status" aria-label="Your offseason status">
+        <div className="gm-status-row">
+          <div className="gm-status-club">
+            <div className="gm-status-identity">
+              <strong>{teamName}</strong>
+              <span className="gm-status-mode">{competitive ? "Competitive market" : "Quick offseason"}, {objective.label}</span>
+            </div>
+            <button
+              type="button"
+              className="gm-setup-toggle"
+              aria-expanded={setupOpen}
+              aria-controls="gm-setup-drawer"
+              disabled={running || !!pendingReset}
+              onClick={() => setSetupOpen((open) => !open)}
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="gm-icon"><path fillRule="evenodd" clipRule="evenodd" d="M7.84 1.804A1 1 0 018.82 1h2.36a1 1 0 01.98.804l.331 1.652a6.993 6.993 0 011.929 1.115l1.598-.54a1 1 0 011.186.447l1.18 2.044a1 1 0 01-.205 1.251l-1.267 1.113a7.047 7.047 0 010 2.228l1.267 1.113a1 1 0 01.206 1.25l-1.18 2.045a1 1 0 01-1.187.447l-1.598-.54a6.993 6.993 0 01-1.929 1.115l-.33 1.652a1 1 0 01-.98.804H8.82a1 1 0 01-.98-.804l-.331-1.652a6.993 6.993 0 01-1.929-1.115l-1.598.54a1 1 0 01-1.186-.447l-1.18-2.044a1 1 0 01.205-1.251l1.267-1.114a7.05 7.05 0 010-2.227L1.821 7.773a1 1 0 01-.206-1.25l1.18-2.045a1 1 0 011.187-.447l1.598.54A6.993 6.993 0 017.51 3.456l.33-1.652zM10 13a3 3 0 100-6 3 3 0 000 6z" /></svg>
+              <span>Offseason setup</span>
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className={`gm-icon gm-chevron${setupOpen ? " open" : ""}`}><path fillRule="evenodd" clipRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" /></svg>
+            </button>
+          </div>
+          <div className="gm-status-metrics" aria-live="polite">
+            <span className="gm-metric"><strong>{money(payroll)}</strong> payroll{league.cash?.get(moves.team) ? " + cash" : ""}</span>
+            <span className="gm-metric-sep" aria-hidden="true">|</span>
+            <span className={`gm-metric ${room < 0 ? "gm-bad" : "gm-good"}`}><strong>{money(Math.abs(room))}</strong> {room >= 0 ? "available" : "over budget"}</span>
+            <span className="gm-metric-sep" aria-hidden="true">|</span>
+            <span className="gm-metric"><strong>{mine.war.toFixed(1)} WAR</strong> ({ordinal(mine.rank)} in MLB)</span>
+            {competitive && <span className="gm-round-pill">{bidding ? `Round ${moves.market!.round + 1} of ${MARKET_ROUNDS}` : "Bidding complete"}</span>}
+          </div>
+          <div className="gm-status-cta">
+            {bidding ? (
+              <button type="button" className="gm-sim" disabled={running || !!pendingReset} onClick={nextRound}>
+                {running ? "Clubs are deciding…" : `Advance to round ${moves.market!.round + 1} results`}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="gm-sim"
+                onClick={() => results ? document.getElementById("gm-results")?.scrollIntoView({ behavior: "smooth", block: "start" }) : simulate()}
+                disabled={running || !!pendingReset || !readiness.ready}
+                aria-describedby={readiness.shortfall > 1e-9 ? "gm-budget-plan" : undefined}
+              >
+                {running ? "Working…" : results ? "View season results" : "Finish offseason, simulate 2027"}
+              </button>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      {pendingReset && (
+        <div className="gm-feedback gm-reset-confirm" role="group" aria-label="Confirm new offseason" data-tone="error">
+          <p>Start a new offseason? Your current game will be kept as a recovery link.</p>
+          <div className="gm-reset-actions">
+            <button type="button" className="gm-sim" onClick={() => reset(pendingReset.team, pendingReset.competitive, true)}>Start new offseason</button>
+            <button type="button" className="gm-secondary-btn" onClick={() => setPendingReset(null)}>Keep playing</button>
+          </div>
+        </div>
+      )}
+
+      {feedback && !pendingReset && (
+        <div className="gm-feedback gm-feedback-banner" role="status" data-tone={feedback.tone}>
+          <p>{feedback.text}</p>
+          <button type="button" className="gm-feedback-dismiss" aria-label="Dismiss message" onClick={() => setFeedback(null)}>×</button>
+        </div>
+      )}
+
+      {recovery && (
+        <p className="gm-note gm-recovery-banner">
+          An earlier save is preserved. <button type="button" className="gm-link" onClick={() => copy(createGmShareUrl(window.location.href, recovery), "recovery link")}>Copy recovery link</button>
+        </p>
+      )}
+
+      {readiness.shortfall > 1e-9 && (
+        <aside className="gm-budget-plan" id="gm-budget-plan">
+          <div><strong>Before Opening Day: clear {money(readiness.shortfall)}</strong><p>Your signed roster is over budget. {bidding ? "You can keep negotiating and advancing rounds. " : ""}Make a salary-clearing trade or undo moves before simulating the season.</p></div>
+          <div className="gm-budget-actions"><button type="button" onClick={() => { setRosterView("contracts"); setRosterSort("salary"); setRosterQuery(""); showTab("roster"); }}>Find salary to move</button><button type="button" onClick={() => showTab("moves")}>Review / undo moves</button></div>
+        </aside>
+      )}
+
       <fieldset className="gm-controls" disabled={running||!!pendingReset}>
       <legend className="gm-sr">Build your offseason</legend>
-      <div className="gm-market-mode">
-        <label className="gm-field"><span>How do you want to play?</span><select value={competitive ? "competitive" : "quick"} onChange={e => reset(moves.team, e.target.value === "competitive")}><option value="quick">Quick offseason</option><option value="competitive">Competitive market</option></select></label>
-        <p>{competitive ? "Three bidding rounds. Rival clubs have their own needs, budgets, and offers." : "Negotiate instant deals, then let the other clubs fill out their rosters."} Switching modes starts a new offseason.</p>
-      </div>
-      <div className="gm-setup">
-        <label className="gm-field"><span>Your team</span>
-          <select value={moves.team} onChange={(e) => reset(e.target.value)}>{teams.map(([abbr, t]) => <option key={abbr} value={abbr}>{t.name}</option>)}</select>
-        </label>
-        <div className="gm-field gm-budget"><span>2027 budget (payroll + trade cash)</span>
-          <input aria-label="2027 budget slider" type="range" min={60} max={480} step={1} value={budget} onChange={(e) => { setBudgetDraft(null); update({ ...moves, budget: Number(e.target.value) }); }} aria-valuetext={money(budget)} />
-          <label className="gm-budget-number">$<input aria-label="2027 budget in millions" type="number" min={60} max={480} step={1} value={budgetDraft ?? budget} onChange={(e) => setBudgetDraft(e.target.value)} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} onBlur={() => {
-            if (budgetDraft !== null) {
-              const amount = Number(budgetDraft);
-              if (budgetDraft.trim() && Number.isFinite(amount) && amount >= 60 && amount <= 480) update({ ...moves, budget: amount });
-              else setFeedback({ tone: "error", text: "Budget must be between $60M and $480M. Your previous budget is unchanged." });
-              setBudgetDraft(null);
-            }
-          }} />M</label>
-          <small>2026 payroll was {money(ctx.sim.teams[moves.team].cbt2026)}{moves.budget != null && <> <button type="button" className="gm-link" onClick={() => update({ ...moves, budget: null })}>Reset budget</button></>}</small>
+      <div id="gm-setup-drawer" className="gm-setup-drawer" hidden={!setupOpen}>
+        <div className="gm-market-mode">
+          <label className="gm-field"><span>How do you want to play?</span><select value={competitive ? "competitive" : "quick"} onChange={e => reset(moves.team, e.target.value === "competitive")}><option value="quick">Quick offseason</option><option value="competitive">Competitive market</option></select></label>
+          <p>{competitive ? "Three bidding rounds. Rival clubs have their own needs, budgets, and offers." : "Negotiate instant deals, then let the other clubs fill out their rosters."} Switching modes starts a new offseason.</p>
         </div>
-        <div className="gm-stats" aria-live="polite">
-          <p><strong>{money(payroll)}</strong><span>2027 payroll{league.cash?.get(moves.team) ? " + net cash" : ""}</span></p>
-          <p className={room < 0 ? "gm-bad" : undefined}><strong>{money(Math.abs(room))}</strong><span>{room >= 0 ? "room under budget" : "over budget"}</span></p>
-          <p><strong>{mine.war.toFixed(1)}</strong><span>projected WAR</span></p>
-          <p><strong>{mine.rank}{["th", "st", "nd", "rd"][mine.rank % 10 > 3 || [11, 12, 13].includes(mine.rank % 100) ? 0 : mine.rank % 10]}</strong><span>in MLB</span></p>
+        <div className="gm-setup">
+          <label className="gm-field"><span>Your team</span>
+            <select value={moves.team} onChange={(e) => reset(e.target.value)}>{teams.map(([abbr, t]) => <option key={abbr} value={abbr}>{t.name}</option>)}</select>
+          </label>
+          <div className="gm-field gm-budget"><span>2027 budget (payroll + trade cash)</span>
+            <input aria-label="2027 budget slider" type="range" min={60} max={480} step={1} value={budget} onChange={(e) => { setBudgetDraft(null); update({ ...moves, budget: Number(e.target.value) }); }} aria-valuetext={money(budget)} />
+            <label className="gm-budget-number">$<input aria-label="2027 budget in millions" type="number" min={60} max={480} step={1} value={budgetDraft ?? budget} onChange={(e) => setBudgetDraft(e.target.value)} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} onBlur={() => {
+              if (budgetDraft !== null) {
+                const amount = Number(budgetDraft);
+                if (budgetDraft.trim() && Number.isFinite(amount) && amount >= 60 && amount <= 480) update({ ...moves, budget: amount });
+                else setFeedback({ tone: "error", text: "Budget must be between $60M and $480M. Your previous budget is unchanged." });
+                setBudgetDraft(null);
+              }
+            }} />M</label>
+            <small>2026 payroll was {money(ctx.sim.teams[moves.team].cbt2026)}{moves.budget != null && <> <button type="button" className="gm-link" onClick={() => update({ ...moves, budget: null })}>Reset budget</button></>}</small>
+          </div>
         </div>
-      </div>
-      <p className="gm-note">Objective: <strong>{objective.label}</strong>. {moves.budget!=null&&budget!==defaultBudget(ctx,moves.team)?"Custom budget: compare this score only with games using the same spending limit.":"Your score considers roster improvement and contract value."}</p>
-      <div className="gm-tools"><button type="button" className="gm-link" onClick={() => reset(moves.team)}>Start over</button><button type="button" className="gm-link" onClick={() => copy(shareUrl(), "link")}>Copy offseason link</button>{copied && <span role="status">{copied === "failed" ? "Couldn’t copy. Try again." : `Copied ${copied}`}</span>}</div>
-      <div className="gm-brief"><div><strong>Where could you improve?</strong><p>Your lowest-ranked positions. Pick one to find free agents who can help.</p></div><div className="gm-needs">{needs.map(need => <button key={need.pos} type="button" onClick={() => { showTab("fa"); setFaPos(need.pos); setFaQuery(""); setFaLimit(20); }}><strong>{need.pos}</strong><span>No. {need.rank} of 30, {need.war.toFixed(1)} WAR</span></button>)}</div></div>
-      {readiness.shortfall > 1e-9 && <aside className="gm-budget-plan" id="gm-budget-plan">
-        <div><strong>Before Opening Day: clear {money(readiness.shortfall)}</strong><p>Your signed roster is over budget. {bidding ? "You can keep negotiating and advancing rounds. " : ""}Make a salary-clearing trade or undo moves before simulating the season.</p></div>
-        <div className="gm-budget-actions"><button type="button" onClick={() => { setRosterView("contracts"); setRosterSort("salary"); setRosterQuery(""); showTab("roster"); }}>Find salary to move</button><button type="button" onClick={() => showTab("moves")}>Review / undo moves</button></div>
-      </aside>}
-      {competitive && <section className="gm-market-desk" id="gm-market" aria-label="Free-agent market">
-        <div className="gm-scorecard"><div className="gm-scorecard-club"><span className="gm-homeplate" aria-hidden="true">{moves.team}</span><span>Offseason scorecard<small>{teamName}</small></span></div><dl><div><dt>Signed</dt><dd>{moves.signings.length}</dd></div><div><dt>Trades</dt><dd>{moves.trades.length}</dd></div><div><dt>WAR added</dt><dd>{signedWins(alloc.total - startingWar)}</dd></div></dl></div>
-        <ol className="gm-round-track" aria-label="Market progress">{["Opening offers", "Counteroffers", "Final calls"].map((phase, index) => <li key={phase} data-state={moves.market!.round > index ? "complete" : moves.market!.round === index ? "current" : "next"} aria-current={moves.market!.round === index ? "step" : undefined}><span aria-hidden="true">{moves.market!.round > index ? "✓" : index + 1}</span><span>{phase}<small>{moves.market!.round > index ? "Complete" : moves.market!.round === index ? "Now bidding" : "Up next"}</small></span></li>)}</ol>
-        <div className="gm-market-heading"><div><h2>{bidding ? `Bidding round ${moves.market!.round + 1} of ${MARKET_ROUNDS}` : "The bidding rounds are complete"}</h2><p>{bidding ? "Submit offers below, then advance when you’re ready. Some players will sign elsewhere." : "Finish shaping your roster. Trade, undo moves, or sign remaining free agents before simulating."}</p></div>{bidding && <button type="button" className="gm-sim" onClick={nextRound}>{running ? "Clubs are deciding…" : `Advance to round ${moves.market!.round + 1} results`}</button>}</div>
-        {bidding && <button type="button" className="gm-link" onClick={() => showTab("fa")}>Browse free agents ↓</button>}
-        <p className="gm-note">{money(reserved)} of annual payroll in {moves.market!.bids.length} pending {moves.market!.bids.length === 1 ? "offer" : "offers"}. {reserved > room ? reserved > 0 ? `If all pending offers land, clear ${money(reserved - room)} before simulating. You can still advance.` : `Clear ${money(-room)} from the signed roster before simulating.` : `${money(room - reserved)} available after pending offers.`} These are simulated negotiations, not news reports.</p>
-        <section className="gm-offer-results" id="gm-offer-results" aria-label="Your free-agent offers" aria-live="polite">
-          <h3>Your free-agent offers</h3>
-          <p className="gm-note">{bidding ? "Your latest offer and where things stand. These stay here as the rounds advance." : "Final outcomes, including late signings after the last bidding round."}</p>
-          {!moves.market!.history && <p className="gm-note">This older save does not include past unsuccessful offers.</p>}
-          {!offerOutcomes.length ? <p className="gm-note">No offers yet. Browse free agents to start negotiating.</p> : <ul>{offerOutcomes.map(({ offer: bid, status, deal, invite, reason, standing, decisionRound }) => <li key={bid.pid} data-outcome={status}>
-            <div className="gm-offer-result-heading"><strong>{label(bid.pid)}</strong><span>{outcomeLabels[status]}</span></div>
-            <p>Your offer: {yearsLabel(bid.years)}, {money(bid.total)} total ({money(bid.total / bid.years)}/year), submitted in round {bid.round}.</p>
-            {deal && <p><strong>{deal.team === moves.team ? "Your deal" : ctx.sim.teams[deal.team].name}:</strong> {yearsLabel(deal.years)}, {money(deal.total)} total ({money(deal.total / deal.years)}/year).</p>}
-            {invite && <p><strong>{ctx.sim.teams[invite.team].name}:</strong> non-roster invitation, not a guaranteed MLB contract.{status === "minor" && " Your MLB offer was not accepted."}</p>}
-            {reason && <p>{reason}</p>}
-            {standing && <p className="gm-offer-standing" data-tone={standing.startsWith("Your offer is in front")?"success":"warning"}>{standing}</p>}
-            {(status === "pending" || status === "submitted") && <p>{market.get(bid.pid)?.rivals.length ? `${market.get(bid.pid)!.rivals.length} rival ${market.get(bid.pid)!.rivals.length === 1 ? "club is" : "clubs are"} bidding.` : "No active rival bid."} Other clubs may enter later.</p>}
-            {decisionRound && (status === "pending" || status === "submitted") && <p>Decision expected by round {decisionRound}. You can hold your offer by leaving it unchanged.</p>}
-            {status === "undone" && <p>You undid this signing. It is no longer on your payroll.</p>}
-            {(status === "pending" || status === "submitted") && <div className="gm-offer-result-actions"><button type="button" className="gm-link" onClick={() => { setFaQuery(label(bid.pid)); setFaPos("All"); setFaBudgetOnly(false); setFaAlternatives(false); setFaLimit(20); showTab("fa"); }}>Review / revise offer<span className="gm-sr"> to {label(bid.pid)}</span></button><button type="button" className="gm-link" onClick={() => withdrawBid(bid.pid)}>Withdraw<span className="gm-sr"> offer to {label(bid.pid)}</span></button></div>}
-            {(status === "lost" || status === "unsigned" || status === "minor") && <div className="gm-offer-result-actions"><button type="button" className="gm-link" onClick={() => { setFaQuery(""); setFaPos(offerRoles[bid.pid] ?? "All"); setFaSort("gain"); setFaBudgetOnly(true); setFaAlternatives(true); setFaLimit(20); showTab("fa"); }}>Find {offerRoles[bid.pid] && offerRoles[bid.pid] !== "All" ? `${offerRoles[bid.pid]} ` : ""}alternatives<span className="gm-sr"> after your offer to {label(bid.pid)}</span></button></div>}
-          </li>)}</ul>}
-        </section>
-        {(marketNews.length > 0 || moves.market!.deals.length > 0 || moves.signings.length > 0) && (
-          <details className="gm-market-feed" key={`wire-${moves.market!.round}`}>
-            <summary>League wire, {!showSigningLedger && marketNews.length ? `${marketNews.length} round updates` : `${moves.signings.length + moves.market!.deals.length} signings`}</summary>
-            {marketNews.length > 0 && <div className="gm-wire-controls">
-              <button type="button" aria-pressed={!showSigningLedger} onClick={() => setShowSigningLedger(false)}>Latest round</button>
-              <button type="button" aria-pressed={showSigningLedger} onClick={() => setShowSigningLedger(true)}>All signings ({moves.signings.length + moves.market!.deals.length})</button>
-            </div>}
-            <ul>{!showSigningLedger && marketNews.length ? marketNews.map((n, i) => (
-              <li key={i} className={n.includes("You got him.") ? "gm-wire-win" : undefined}>
-                {n.includes("You got him.") && <><span className="gm-deal-tag">SIGNED</span>{" "}</>}{n}
-              </li>
-            )) : [...moves.signings.map(s => ({ ...s, team: moves.team })), ...moves.market!.deals].map(d => (
-              <li key={d.pid} className={d.team === moves.team ? "gm-wire-win" : undefined}>
-                <span className="gm-deal-tag">{d.team}</span>{" "}<strong>{label(d.pid)}</strong>, {d.years} {d.years === 1 ? "yr" : "yrs"}, {money(d.total)}
-              </li>
-            ))}</ul>
-          </details>
-        )}
-        {!!moves.market!.invites?.length && <details className="gm-market-feed gm-invite-feed"><summary>Non-roster invitations ({moves.market!.invites.length})</summary><p className="gm-note">Minor-league depth arrangements, separate from guaranteed MLB signings. These add no MLB salary or projected WAR in this game.</p><ul>{moves.market!.invites.map(invite => <li key={invite.pid}><strong>{label(invite.pid)}</strong>, {ctx.sim.teams[invite.team].name}</li>)}</ul></details>}
-        <details className="gm-market-reminder"><summary>Budget and undo rules</summary><p>You may exceed your budget while building the roster, but must get under it before simulating. Undo replays the remaining offseason without that move, including rival signings. Later actions that no longer work are removed. Rival clubs still use hard budgets. The final round lists late signings in the league wire.</p></details>
-      </section>}
-      <div className="gm-run">
-        {!bidding && <button type="button" className="gm-sim" onClick={() => results ? document.getElementById("gm-results")?.scrollIntoView({ behavior: "smooth", block: "start" }) : simulate()} disabled={running || !readiness.ready} aria-describedby={readiness.shortfall > 1e-9 ? "gm-budget-plan" : undefined}>{running ? "Working…" : results ? "View season results" : "Finish offseason, simulate 2027"}</button>}
-        <small>{bidding ? "Finish all three bidding rounds before simulating the season." : readiness.shortfall > 1e-9 ? `Clear ${money(readiness.shortfall)} through trades or undo moves to unlock the season.` : competitive ? "Roster is within budget. You’re ready to simulate 2027." : results ? "Change a move or your budget to try another plan. The same seed keeps comparisons consistent." : "The other 29 teams fill out their rosters. You can revise your moves after seeing the results."}</small>
+        <p className="gm-note">Objective: <strong>{objective.label}</strong>. {moves.budget!=null&&budget!==defaultBudget(ctx,moves.team)?"Custom budget: compare this score only with games using the same spending limit.":"Your score considers roster improvement and contract value."}</p>
+        <div className="gm-tools"><button type="button" className="gm-link" onClick={() => reset(moves.team)}>Start over</button><button type="button" className="gm-link" onClick={() => copy(shareUrl(), "link")}>Copy offseason link</button>{copied && <span role="status">{copied === "failed" ? "Couldn’t copy. Try again." : `Copied ${copied}`}</span>}</div>
       </div>
 
       <div className="gm-tabs" role="tablist" aria-label="Offseason">
-        {([["fa", "Free agents"], ["trade", "Trades"], ["roster", "Your roster"], ["moves", `Your moves (${moves.signings.length + moves.trades.length})`]] as const).map(([k, l]) => (
-          <button key={k} id={`gm-tab-${k}`} type="button" role="tab" aria-controls={`gm-panel-${k}`} tabIndex={tab === k ? 0 : -1} aria-selected={tab === k} className={tab === k ? "active" : undefined} onClick={() => showTab(k)} onKeyDown={(e) => {
+        {tabItems.map(([k, l], index) => (
+          <button key={k} id={`gm-tab-${k}`} type="button" role="tab" aria-controls={`gm-panel-${k}`} tabIndex={activeTab === k ? 0 : -1} aria-selected={activeTab === k} className={activeTab === k ? "active" : undefined} onClick={() => showTab(k)} onKeyDown={(e) => {
             if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
-            e.preventDefault(); const index = TABS.indexOf(k);
-            const next = e.key === "Home" ? TABS[0] : e.key === "End" ? TABS[3] : TABS[(index + (e.key === "ArrowRight" ? 1 : 3)) % 4];
+            e.preventDefault();
+            const count = tabItems.length;
+            const next = e.key === "Home" ? tabItems[0][0] : e.key === "End" ? tabItems[count - 1][0] : tabItems[(index + (e.key === "ArrowRight" ? 1 : count - 1)) % count][0];
             showTab(next); document.getElementById(`gm-tab-${next}`)?.focus();
           }}>{l}</button>
         ))}
       </div>
 
-      {tab === "fa" && (
+      {activeTab === "fa" && (
         <div className="gm-panel" role="tabpanel" id="gm-panel-fa" aria-labelledby="gm-tab-fa">
-          <div className="gm-filters">
-            <label className="gm-field"><span>Find a free agent</span><input value={faQuery} onChange={(e) => { setFaQuery(e.target.value); setFaLimit(20); }} placeholder="Name…" /></label>
-            <label className="gm-field"><span>Position</span><select value={faPos} onChange={(e) => { setFaPos(e.target.value); setFaLimit(20); }}>{["All", "C", "1B", "2B", "3B", "SS", "OF", "LF", "CF", "RF", "DH", "SP", "RP"].map((p) => <option key={p}>{p}</option>)}</select></label>
-            <label className="gm-field"><span>Sort free agents</span><select value={faSort} onChange={e => { setFaSort(e.target.value); setFaLimit(20); }}><option value="gain">Most WAR added</option><option value="cost">Lowest expected annual cost</option><option value="market">Largest expected contracts</option></select></label>
+          <div className="gm-filters gm-fa-filters">
+            <div className="gm-fa-filter-inputs">
+              <label className="gm-field"><span className="gm-sr">Find a free agent</span><input value={faQuery} onChange={(e) => { setFaQuery(e.target.value); setFaLimit(20); }} placeholder="Find a free agent" /></label>
+              <label className="gm-field"><span className="gm-sr">Position</span><select value={faPos} onChange={(e) => { setFaPos(e.target.value); setFaLimit(20); }}>{["All", "C", "1B", "2B", "3B", "SS", "OF", "LF", "CF", "RF", "DH", "SP", "RP"].map((p) => <option key={p} value={p}>Position: {p}</option>)}</select></label>
+              <label className="gm-field"><span className="gm-sr">Sort free agents</span><select value={faSort} onChange={e => { setFaSort(e.target.value); setFaLimit(20); }}><option value="gain">Sort: Most WAR added</option><option value="cost">Sort: Lowest expected annual cost</option><option value="market">Sort: Largest expected contracts</option></select></label>
+            </div>
+            <div className="gm-needs-inline" role="group" aria-label="Lowest-ranked team positions">
+              <span className="gm-needs-label">Needs:</span>
+              {needs.map(need => {
+                const selected = faPos === need.pos;
+                return (
+                  <button
+                    key={need.pos}
+                    type="button"
+                    className={selected ? "active" : undefined}
+                    aria-pressed={selected}
+                    title={`No. ${need.rank} of 30 · ${need.war.toFixed(1)} WAR`}
+                    onClick={() => { setFaPos(selected ? "All" : need.pos); setFaQuery(""); setFaLimit(20); }}
+                  >
+                    {need.pos} · {ordinal(need.rank)}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <p className="gm-note">Public forecasts guide the market range, not a guaranteed acceptance price. Contract length changes both the total and annual cost. “Adds for you” accounts for playing time displaced. You can complete up to 12 MLB signings.</p>
-          <label className="gm-budget-filter"><input type="checkbox" checked={faBudgetOnly} onChange={e => { setFaBudgetOnly(e.target.checked); setFaLimit(20); }} /> Could fit budget</label>
           {faAlternatives && <p className="gm-note">Showing remaining free agents who add projected WAR{faPos !== "All" ? ` and can fill ${faPos}` : ""}. <button type="button" className="gm-link" onClick={() => { setFaAlternatives(false); setFaLimit(20); }}>Include depth options</button></p>}
           {faBudgetOnly && <p className="gm-note">Shows players whose public market range starts within your {money(Math.max(0, room - reserved))} available after pending offers. This is not a guaranteed signing price. Unknown ranges stay visible when the minimum salary fits; pending bids stay visible.</p>}
-          <div className="gm-list-summary"><span>{faFiltered.length} free {faFiltered.length === 1 ? "agent matches" : "agents match"}, showing {faShown.length}</span>{bidding && <a href="#gm-market">Review bids and advance</a>}{(faQuery || faPos !== "All" || faBudgetOnly || faAlternatives) && <button type="button" className="gm-link" onClick={() => { setFaQuery(""); setFaPos("All"); setFaBudgetOnly(false); setFaAlternatives(false); setFaLimit(20); }}>Clear filters</button>}</div>
+          <div className="gm-list-summary">
+            <div className="gm-list-summary-left">
+              <label className="gm-budget-filter"><input type="checkbox" checked={faBudgetOnly} onChange={e => { setFaBudgetOnly(e.target.checked); setFaLimit(20); }} /> Could fit budget</label>
+              <span>{faFiltered.length} free {faFiltered.length === 1 ? "agent matches" : "agents match"}, showing {faShown.length}</span>
+            </div>
+            <div className="gm-list-summary-right">
+              {bidding && <button type="button" className="gm-link" onClick={() => showTab("market")}>Review bids and advance</button>}
+              {(faQuery || faPos !== "All" || faBudgetOnly || faAlternatives) && <button type="button" className="gm-link" onClick={() => { setFaQuery(""); setFaPos("All"); setFaBudgetOnly(false); setFaAlternatives(false); setFaLimit(20); }}>Clear filters</button>}
+            </div>
+          </div>
           <div className="gm-table-wrap" tabIndex={0} role="region" aria-label="Free-agent offers">
             <table className="gm-table" role="table">
               <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Player</th><th scope="col" role="columnheader" className="num">2027 WAR</th><th scope="col" role="columnheader" className="num">Adds for you</th><th scope="col" role="columnheader">Expected market</th><th scope="col" role="columnheader">Your offer</th></tr></thead>
@@ -527,12 +607,63 @@ export function GmMode() {
                     </tr>
                   );
                 })}
-                {!faShown.length && <tr><td colSpan={5} className="gm-empty">{competitive && !bidding && !freeAgents.length ? <>Everyone in this market has signed. <a href="#gm-market">See the league wire</a> for destinations, or keep building through trades.</> : faBudgetOnly ? <>No players match these filters within your available payroll. <button type="button" className="gm-link" onClick={() => { setFaBudgetOnly(false); setFaLimit(20); }}>Turn off budget filter</button> to consider offers that would need a later salary-clearing move.</> : "No free agents match."}</td></tr>}
+                {!faShown.length && <tr><td colSpan={5} className="gm-empty">{competitive && !bidding && !freeAgents.length ? <>Everyone in this market has signed. <button type="button" className="gm-link" onClick={() => showTab("market")}>See the league wire</button> for destinations, or keep building through trades.</> : faBudgetOnly ? <>No players match these filters within your available payroll. <button type="button" className="gm-link" onClick={() => { setFaBudgetOnly(false); setFaLimit(20); }}>Turn off budget filter</button> to consider offers that would need a later salary-clearing move.</> : "No free agents match."}</td></tr>}
               </tbody>
             </table>
           </div>
           {faShown.length < faFiltered.length && <div className="gm-list-summary"><button type="button" onClick={() => setFaLimit(limit => limit + 20)}>Show {Math.min(20, faFiltered.length - faShown.length)} more free agents</button></div>}
-          {bidding && <div className="gm-bottom-nav"><a href="#gm-market">Review {moves.market!.bids.length} pending {moves.market!.bids.length === 1 ? "offer" : "offers"} & advance ↑</a><span>{money(Math.abs(room - reserved))} {room >= reserved ? "available" : "over budget"} after pending offers</span></div>}
+          <p className="gm-note">Public forecasts guide the market range, not a guaranteed acceptance price. Contract length changes both the total and annual cost. “Adds for you” accounts for playing time displaced. You can complete up to 12 MLB signings.</p>
+          {bidding && <div className="gm-bottom-nav"><button type="button" className="gm-link" onClick={() => showTab("market")}>Review {moves.market!.bids.length} pending {moves.market!.bids.length === 1 ? "offer" : "offers"} &amp; advance</button><span>{money(Math.abs(room - reserved))} {room >= reserved ? "available" : "over budget"} after pending offers</span></div>}
+        </div>
+      )}
+
+      {competitive && activeTab === "market" && (
+        <div className="gm-panel" role="tabpanel" id="gm-panel-market" aria-labelledby="gm-tab-market">
+          <section className="gm-market-desk" id="gm-market" aria-label="Free-agent market">
+            <div className="gm-scorecard"><div className="gm-scorecard-club"><span className="gm-homeplate" aria-hidden="true">{moves.team}</span><span>Offseason scorecard<small>{teamName}</small></span></div><dl><div><dt>Signed</dt><dd>{moves.signings.length}</dd></div><div><dt>Trades</dt><dd>{moves.trades.length}</dd></div><div><dt>WAR added</dt><dd>{signedWins(alloc.total - startingWar)}</dd></div></dl></div>
+            <ol className="gm-round-track" aria-label="Market progress">{["Opening offers", "Counteroffers", "Final calls"].map((phase, index) => <li key={phase} data-state={moves.market!.round > index ? "complete" : moves.market!.round === index ? "current" : "next"} aria-current={moves.market!.round === index ? "step" : undefined}><span aria-hidden="true">{moves.market!.round > index ? "✓" : index + 1}</span><span>{phase}<small>{moves.market!.round > index ? "Complete" : moves.market!.round === index ? "Now bidding" : "Up next"}</small></span></li>)}</ol>
+            <div className="gm-market-heading"><div><h2>{bidding ? `Bidding round ${moves.market!.round + 1} of ${MARKET_ROUNDS}` : "The bidding rounds are complete"}</h2><p>{bidding ? "Submit offers on the Free agents tab, then advance when you’re ready. Some players will sign elsewhere." : "Finish shaping your roster. Trade, undo moves, or sign remaining free agents before simulating."}</p></div>{bidding && <button type="button" className="gm-sim" onClick={nextRound}>{running ? "Clubs are deciding…" : `Advance to round ${moves.market!.round + 1} results`}</button>}</div>
+            {bidding && <button type="button" className="gm-link" onClick={() => showTab("fa")}>Browse free agents</button>}
+            <p className="gm-note">{money(reserved)} of annual payroll in {moves.market!.bids.length} pending {moves.market!.bids.length === 1 ? "offer" : "offers"}. {reserved > room ? reserved > 0 ? `If all pending offers land, clear ${money(reserved - room)} before simulating. You can still advance.` : `Clear ${money(-room)} from the signed roster before simulating.` : `${money(room - reserved)} available after pending offers.`} These are simulated negotiations, not news reports.</p>
+            <section className="gm-offer-results" id="gm-offer-results" aria-label="Your free-agent offers" aria-live="polite">
+              <h3>Your free-agent offers</h3>
+              <p className="gm-note">{bidding ? "Your latest offer and where things stand. These stay here as the rounds advance." : "Final outcomes, including late signings after the last bidding round."}</p>
+              {!moves.market!.history && <p className="gm-note">This older save does not include past unsuccessful offers.</p>}
+              {!offerOutcomes.length ? <p className="gm-note">No offers yet. Browse free agents to start negotiating.</p> : <ul>{offerOutcomes.map(({ offer: bid, status, deal, invite, reason, standing, decisionRound }) => <li key={bid.pid} data-outcome={status}>
+                <div className="gm-offer-result-heading"><strong>{label(bid.pid)}</strong><span>{outcomeLabels[status]}</span></div>
+                <p>Your offer: {yearsLabel(bid.years)}, {money(bid.total)} total ({money(bid.total / bid.years)}/year), submitted in round {bid.round}.</p>
+                {deal && <p><strong>{deal.team === moves.team ? "Your deal" : ctx.sim.teams[deal.team].name}:</strong> {yearsLabel(deal.years)}, {money(deal.total)} total ({money(deal.total / deal.years)}/year).</p>}
+                {invite && <p><strong>{ctx.sim.teams[invite.team].name}:</strong> non-roster invitation, not a guaranteed MLB contract.{status === "minor" && " Your MLB offer was not accepted."}</p>}
+                {reason && <p>{reason}</p>}
+                {standing && <p className="gm-offer-standing" data-tone={standing.startsWith("Your offer is in front")?"success":"warning"}>{standing}</p>}
+                {(status === "pending" || status === "submitted") && <p>{market.get(bid.pid)?.rivals.length ? `${market.get(bid.pid)!.rivals.length} rival ${market.get(bid.pid)!.rivals.length === 1 ? "club is" : "clubs are"} bidding.` : "No active rival bid."} Other clubs may enter later.</p>}
+                {decisionRound && (status === "pending" || status === "submitted") && <p>Decision expected by round {decisionRound}. You can hold your offer by leaving it unchanged.</p>}
+                {status === "undone" && <p>You undid this signing. It is no longer on your payroll.</p>}
+                {(status === "pending" || status === "submitted") && <div className="gm-offer-result-actions"><button type="button" className="gm-link" onClick={() => { setFaQuery(label(bid.pid)); setFaPos("All"); setFaBudgetOnly(false); setFaAlternatives(false); setFaLimit(20); showTab("fa"); }}>Review / revise offer<span className="gm-sr"> to {label(bid.pid)}</span></button><button type="button" className="gm-link" onClick={() => withdrawBid(bid.pid)}>Withdraw<span className="gm-sr"> offer to {label(bid.pid)}</span></button></div>}
+                {(status === "lost" || status === "unsigned" || status === "minor") && <div className="gm-offer-result-actions"><button type="button" className="gm-link" onClick={() => { setFaQuery(""); setFaPos(offerRoles[bid.pid] ?? "All"); setFaSort("gain"); setFaBudgetOnly(true); setFaAlternatives(true); setFaLimit(20); showTab("fa"); }}>Find {offerRoles[bid.pid] && offerRoles[bid.pid] !== "All" ? `${offerRoles[bid.pid]} ` : ""}alternatives<span className="gm-sr"> after your offer to {label(bid.pid)}</span></button></div>}
+              </li>)}</ul>}
+            </section>
+            {(marketNews.length > 0 || moves.market!.deals.length > 0 || moves.signings.length > 0) && (
+              <details className="gm-market-feed" key={`wire-${moves.market!.round}`}>
+                <summary>League wire, {!showSigningLedger && marketNews.length ? `${marketNews.length} round updates` : `${moves.signings.length + moves.market!.deals.length} signings`}</summary>
+                {marketNews.length > 0 && <div className="gm-wire-controls">
+                  <button type="button" aria-pressed={!showSigningLedger} onClick={() => setShowSigningLedger(false)}>Latest round</button>
+                  <button type="button" aria-pressed={showSigningLedger} onClick={() => setShowSigningLedger(true)}>All signings ({moves.signings.length + moves.market!.deals.length})</button>
+                </div>}
+                <ul>{!showSigningLedger && marketNews.length ? marketNews.map((n, i) => (
+                  <li key={i} className={n.includes("You got him.") ? "gm-wire-win" : undefined}>
+                    {n.includes("You got him.") && <><span className="gm-deal-tag">SIGNED</span>{" "}</>}{n}
+                  </li>
+                )) : [...moves.signings.map(s => ({ ...s, team: moves.team })), ...moves.market!.deals].map(d => (
+                  <li key={d.pid} className={d.team === moves.team ? "gm-wire-win" : undefined}>
+                    <span className="gm-deal-tag">{d.team}</span>{" "}<strong>{label(d.pid)}</strong>, {d.years} {d.years === 1 ? "yr" : "yrs"}, {money(d.total)}
+                  </li>
+                ))}</ul>
+              </details>
+            )}
+            {!!moves.market!.invites?.length && <details className="gm-market-feed gm-invite-feed"><summary>Non-roster invitations ({moves.market!.invites.length})</summary><p className="gm-note">Minor-league depth arrangements, separate from guaranteed MLB signings. These add no MLB salary or projected WAR in this game.</p><ul>{moves.market!.invites.map(invite => <li key={invite.pid}><strong>{label(invite.pid)}</strong>, {ctx.sim.teams[invite.team].name}</li>)}</ul></details>}
+            <details className="gm-market-reminder"><summary>Budget and undo rules</summary><p>You may exceed your budget while building the roster, but must get under it before simulating. Undo replays the remaining offseason without that move, including rival signings. Later actions that no longer work are removed. Rival clubs still use hard budgets. The final round lists late signings in the league wire.</p></details>
+          </section>
         </div>
       )}
 
