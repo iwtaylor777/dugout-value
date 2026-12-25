@@ -21,7 +21,7 @@ export default function ParkFitPage() {
         <h1>{title}</h1>
         <p>See how a hitter’s batted balls would play in another park.</p>
         <nav className="roster-tool-links" aria-label="Related reading">
-          <Link href="/analysis/what-a-new-ballpark-changes">How I tested ballpark fit</Link>
+          <Link href="/analysis/what-a-new-ballpark-changes">How ballpark fit is tested</Link>
           <Link href="/tools/free-agents">Free-agent tracker</Link>
         </nav>
       </header>

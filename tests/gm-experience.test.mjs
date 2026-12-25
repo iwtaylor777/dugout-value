@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { expectedMarket, prospectBrief, ownedRoster, couldFitBudget, alternativeRole, isUsefulAlternative, resultImpact, tradeRosterImpact } from '../lib/gm-experience.mjs';
+import { expectedMarket, offerPresets, prospectBrief, ownedRoster, couldFitBudget, alternativeRole, isUsefulAlternative, resultImpact, tradeRosterImpact } from '../lib/gm-experience.mjs';
+import { GLOSSARY, getGlossaryEntry } from '../lib/glossary.mjs';
 import { allocate } from '../lib/depth-chart.mjs';
 import { playerContract } from '../lib/gm-sim.mjs';
 
@@ -87,4 +88,31 @@ test('result headline describes positive, negative and effectively unchanged out
   assert.deepEqual(resultImpact(1.4, .052), { headline: '1.4 more projected wins', playoffs: 'Playoff odds 5.2 points higher' });
   assert.deepEqual(resultImpact(-1.4, -.052), { headline: '1.4 fewer projected wins', playoffs: 'Playoff odds 5.2 points lower' });
   assert.deepEqual(resultImpact(-.001, -.00001), { headline: 'No change in projected wins', playoffs: 'Playoff odds unchanged' });
+});
+
+test('offerPresets computes valid public Low/Mid/High presets without exceeding highAav or exposing private asks', () => {
+  const row = { years: 5, aav: 28, marketForecast: { reference: { years: 5, aav: 28 }, consensus: { minYears: 4, maxYears: 6 } } };
+  const presets = offerPresets(row);
+  assert.equal(presets.length, 3);
+  assert.deepEqual(presets.map(p => p.label), ['Low', 'Mid', 'High']);
+  assert.deepEqual(offerPresets({ ...row, seed: 42, privateAsk: 39.5 }), presets);
+  const { highAav } = expectedMarket(row);
+  for (const preset of presets) {
+    assert.ok(preset.years >= 1 && preset.years <= 13);
+    assert.ok(preset.total >= preset.years * 0.8);
+    assert.ok(preset.total / preset.years <= highAav + 1e-9);
+  }
+  assert.ok(presets[0].total < presets[1].total && presets[1].total < presets[2].total);
+  const unknown = offerPresets({});
+  assert.equal(unknown.length, 3);
+  assert.ok(unknown.every(p => p.years >= 1 && p.total >= p.years * 0.8));
+});
+
+test('central glossary covers every required baseball and model acronym', () => {
+  for (const term of ['WAR', 'fWAR', 'DV WAR', 'CBT', 'AAV', 'QO', 'FV', 'wOBA', 'NPB', 'ZiPS', 'PA', 'IP', 'PA + IP', 'Balls in play', 'model value', 'Home-run carry', 'secondary role']) {
+    const entry = getGlossaryEntry(term);
+    assert.ok(entry && entry.title && entry.definition.length > 15, term);
+    assert.equal(GLOSSARY[term], entry);
+  }
+  assert.equal(getGlossaryEntry('UNKNOWN_TERM'), null);
 });

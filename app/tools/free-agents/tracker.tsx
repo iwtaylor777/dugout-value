@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { TermHint } from "../../term-hint";
 import { parkPlayers } from "../park-fit/data";
 import data from "../../data/free-agent-tracker.json";
 import signingsData from "../../data/free-agent-signings.json";
@@ -27,6 +28,13 @@ type Status = "available" | "signed" | "pending" | "all";
 type Sort = "total" | "marketTotal" | "aav" | "war2027" | "war5" | "fwar" | "age" | "name" | "status";
 type Direction = "ascending" | "descending";
 const SORT_LABELS: Record<Sort, string> = { total: "Model value", marketTotal: "Market forecasts", aav: "Model AAV", war2027: "DV WAR 2027", war5: "DV WAR 2027–31", fwar: "fWAR 2026", age: "Age", name: "Player", status: "Status" };
+const SORT_TERMS: Partial<Record<Sort, string>> = {
+  fwar: "fWAR",
+  war2027: "DV WAR",
+  war5: "DV WAR",
+  total: "model value",
+  aav: "AAV",
+};
 
 const players = data.players as Player[];
 const signings = (signingsData.entries ?? []) as Signing[];
@@ -82,11 +90,19 @@ export function FreeAgentTracker() {
     setDirection(sort === field ? direction === "ascending" ? "descending" : "ascending" : ["name", "age", "status"].includes(field) ? "ascending" : "descending");
     setSort(field);
   };
-  const sortHeader = (field: Sort, numeric = true) => <th scope="col" className={numeric ? "num" : undefined} aria-sort={sort === field ? direction : "none"}>
-    <button type="button" onClick={() => sortBy(field)} aria-label={`Sort by ${SORT_LABELS[field]}`}>
-      {SORT_LABELS[field]} <span aria-hidden="true">{sort === field ? direction === "ascending" ? "↑" : "↓" : "↕"}</span>
-    </button>
-  </th>;
+  const sortHeader = (field: Sort, numeric = true) => {
+    const hintTerm = SORT_TERMS[field];
+    return (
+      <th scope="col" className={numeric ? "num" : undefined} aria-sort={sort === field ? direction : "none"}>
+        <div className="fa-th-inner">
+          <button type="button" className="fa-sort-btn" onClick={() => sortBy(field)} aria-label={`Sort by ${SORT_LABELS[field]}`}>
+            {SORT_LABELS[field]} <span aria-hidden="true">{sort === field ? direction === "ascending" ? "↑" : "↓" : "↕"}</span>
+          </button>
+          {hintTerm && <TermHint term={hintTerm} variant="icon" className="fa-th-hint" ariaLabel={`Define ${SORT_LABELS[field]}`} />}
+        </div>
+      </th>
+    );
+  };
   const counts = useMemo(() => {
     const c = { available: 0, signed: 0, pending: 0, all: players.length };
     for (const p of players) c[stateOf(p).status]++;
@@ -201,8 +217,8 @@ export function FreeAgentTracker() {
                         {s.total_musd != null && s.years != null && <small className="dv-war-sub">{yrs(s.years)}, {money(s.total_musd)}{diff != null ? <><br/><span className={diff >= 0 ? "fa-over" : "fa-under"}>{signedNum(diff)}M vs {yrs(s.years)} model value</span></> : isMarketDeal ? "" : null}</small>}
                         {s.opt_out_after != null && <small className="dv-war-sub">Player opt-out after {s.opt_out_after}</small>}
                       </>
-                    ) : qoStatus(p) === "pending" ? <><span className="fa-status-chip pending">QO pending</span><small className="dv-war-sub">{qoPendingLabel(p)}</small></>
-                      : qoStatus(p) === "rejected" ? <><span className="fa-status-chip available">Available</span><small className="dv-war-sub">Rejected {qoAmount} QO from {p.team}</small></>
+                    ) : qoStatus(p) === "pending" ? <><TermHint term="QO" variant="tag" className="fa-status-chip pending" label="QO pending" /><small className="dv-war-sub">{qoPendingLabel(p)}</small></>
+                      : qoStatus(p) === "rejected" ? <><span className="fa-status-chip available">Available</span><small className="dv-war-sub">Rejected {qoAmount} <TermHint term="QO" label="QO" /> from {p.team}</small></>
                       : st.status === "pending" ? <><span className="fa-status-chip pending">Decision pending</span><small className="dv-war-sub">{pendingLabel(p)}</small></>
                       : p.market === "unmodeled" ? <span className="fa-status-chip unmodeled">Not estimated</span>
                       : <span className="fa-status-chip available">Available</span>}

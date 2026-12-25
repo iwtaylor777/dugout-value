@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { TermHint } from "../../term-hint";
 import tracker from "../../data/free-agent-tracker.json";
 import { allocate, bestAdditions, rosterChanges, payrollChange, rateAt, POSITIONS, PITCHING, isInferredPosition } from "../../../lib/depth-chart.mjs";
 import type { DepthEdit as Edit, RosterChange } from "../../../lib/depth-chart.mjs";
@@ -125,7 +126,7 @@ export function DepthChart() {
         </div>
       </div>
       <div className="dc-payroll" aria-live="polite">
-        <p><span>2027 luxury-tax payroll</span><strong>{base2027 != null ? money(base2027) : "—"}</strong><small>{pay ? `${money(pay.guaranteedAav2027)} in guaranteed contracts and ${money(pay.arb2027)} projected for arbitration${Math.abs(adjustment) >= 0.05 ? `, ${moneyDelta(adjustment)} for signings and departures` : ""}` : ""}</small></p>
+        <p><span><TermHint term="CBT" label="2027 luxury-tax payroll" /></span><strong>{base2027 != null ? money(base2027) : "—"}</strong><small>{pay ? `${money(pay.guaranteedAav2027)} in guaranteed contracts and ${money(pay.arb2027)} projected for arbitration${Math.abs(adjustment) >= 0.05 ? `, ${moneyDelta(adjustment)} for signings and departures` : ""}` : ""}</small></p>
         {changed && <p className="dc-change"><span>Your changes</span><strong>{moneyDelta(payChange)}</strong>{base2027 != null && <small>New total {money(base2027 + payChange)}</small>}</p>}
         <details className="dc-payroll-history"><summary>2026 luxury-tax payroll <span>{pay ? money(pay.cbt2026) : "Not available"}</span></summary><p>2026 CBT payroll{pay ? ` was ${money(pay.cbt2026)}, ${money(Math.abs(pay.cbt2026 - cbt.thresholdMusd2026))} ${pay.cbt2026 > cbt.thresholdMusd2026 ? "over" : "under"} the $${cbt.thresholdMusd2026}M threshold.` : " is not available for this team."} Historical context only. The 2027 tax threshold depends on the next labor agreement.</p></details>
       </div>
@@ -180,15 +181,16 @@ export function DepthChart() {
                         const locked = edits[row.p.i]?.pt != null;
                         return (
                           <tr key={row.p.i} className={changes.has(row.p.i) && teamOf.get(row.p.i) === team ? "dc-new-row" : undefined}>
-                            <th scope="row">{label(row.p)}{(() => { const c = changes.get(row.p.i); return c && teamOf.get(row.p.i) === team ? <span className="dc-tag dc-new" title={`${howText(c, true)}${c.date ? `, ${shortDate(c.date)}` : ""}`}>{newTag(c)}</span> : null; })()}{added.includes(row.p.i) && <span className="dc-tag">added</span>}{row.p.s !== "dv" && <span className="dc-tag" title={row.p.s === "npb" ? "NPB translation" : "No DV projection; ZiPS rate at part-time playing time"}>{row.p.s === "npb" ? "NPB" : "ZiPS"}</span>}{(() => {
+                            <th scope="row">{label(row.p)}{(() => { const c = changes.get(row.p.i); return c && teamOf.get(row.p.i) === team ? <TermHint variant="tag" className="dc-tag dc-new" label={newTag(c)} title={`Roster change (${newTag(c)})`} definition={`${howText(c, true)}${c.date ? `, ${shortDate(c.date)}` : ""}.`} /> : null; })()}{added.includes(row.p.i) && <span className="dc-tag">added</span>}{row.p.s !== "dv" && <TermHint variant="tag" className="dc-tag" term={row.p.s === "npb" ? "NPB" : "ZiPS"} />}{(() => {
                               const adj = (rateAt(row.p, pos) - row.p.r) * row.pt / 600;
                               if (Math.abs(adj) < 0.1) return null;
                               const f = row.p.fs?.[pos];
                               const why = row.p.fs && row.p.rd != null
                                 ? (pos === "DH" ? `At DH he has no fielding value and a DH's positional adjustment, compared with ${row.p.rd.toFixed(1)} runs of defense per 600 PA in his 2026 role.` : `Projected fielding at ${pos}: ${f != null ? `${f > 0 ? "+" : ""}${f.toFixed(1)}` : "average"} runs a season, plus the position's adjustment, compared with ${row.p.rd.toFixed(1)} runs of defense per 600 PA in his 2026 role.`)
-                                : adj > 0 ? `Projected as a ${row.p.mp ?? row.p.e[0]}; credited at ${pos} as a slightly below-average fielder` : `Projected as a ${row.p.mp ?? row.p.e[0]}; loses positional value at ${pos}`;
-                              return <span className="dc-tag dc-pos-adj" title={isInferredPosition(row.p,pos) ? `${why} Assumed secondary role: capped at his best known-role rate, then reduced by 2 runs per 600 PA for the transition.` : why}>{signed(adj)} at {pos}</span>;
-                            })()}{isInferredPosition(row.p,pos) && <span className="dc-tag" title="Plausible conversion, not verified experience. A transition penalty is included in WAR.">secondary role</span>}</th>
+                                : adj > 0 ? `Projected as a ${row.p.mp ?? row.p.e[0]}; credited at ${pos} as a slightly below-average fielder.` : `Projected as a ${row.p.mp ?? row.p.e[0]}; loses positional value at ${pos}.`;
+                              const detail = isInferredPosition(row.p, pos) ? `${why} Assumed secondary role: capped at his best known-role rate, then reduced by 2 runs per 600 PA for the transition.` : why;
+                              return <TermHint variant="tag" className="dc-tag dc-pos-adj" label={`${signed(adj)} at ${pos}`} title={`Positional adjustment (${signed(adj)} WAR at ${pos})`} definition={detail} />;
+                            })()}{isInferredPosition(row.p,pos) && <TermHint variant="tag" className="dc-tag" term="secondary role" />}</th>
                             <td className="num">
                               <input type="number" min={0} step={PITCHING.includes(pos) ? 5 : 10} aria-label={`${label(row.p)} ${unitName(pos)} at ${pos}`} value={Math.round(row.pt)} onChange={(e) => setPt(row.p, pos, e.target.value)} className={locked ? "dc-locked" : undefined} />
                               {locked && <button type="button" className="dc-unlock" onClick={() => unlock(row.p)} aria-label={`Return ${label(row.p)} to automatic playing time`} title="Return to automatic playing time">×</button>}
