@@ -42,8 +42,8 @@
 .fa-term + .fa-term { margin-top: 8px; }
 .fa-market-estimate .dv-war-sub { white-space: normal; }
 .fa-board .dv-war-sub { color: #55605f; font-size: 13px; margin-top: 3px; line-height: 1.4; }
-.fa-player-note { margin-top: 4px; font-size: 13px; font-weight: 400; color: #55605f; }
-.fa-player-note summary { cursor: pointer; padding: 4px 0; color: #8b4233; }
+.fa-player-note { margin-top: 4px; font-size: 13px; font-weight: 400; color: #55605f; white-space: normal; }
+.fa-player-note summary { cursor: pointer; padding: 4px 0; color: #8b4233; white-space: normal; overflow-wrap: break-word; line-height: 1.35; }
 .fa-player-note p { margin: 6px 0; line-height: 1.5; }
 .fa-board .fa-table td.fa-status { min-width: 175px; max-width: 235px; white-space: normal; }
 .fa-status-chip { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 13px; font-weight: 650; background: #e9edf0; color: #34536a; }

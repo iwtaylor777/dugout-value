@@ -796,6 +796,82 @@ a:focus-visible {
 }
 .projection-table {
   font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.projection-season {
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--white);
+  min-width: 0;
+}
+.projection-season-legend {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+  float: left;
+}
+.projection-season-surplus {
+  font:
+    700 12px Georgia,
+    serif;
+  color: var(--ink);
+}
+.projection-season-grid {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.numeric-field-wrap,
+.season-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.season-field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.projection-season input,
+.projection-season select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 6px 6px;
+  color: var(--ink);
+  border-radius: 4px;
+  font-size: 12px;
+}
+.projection-season.is-excluded .projection-season-grid,
+.projection-season.is-opted-out .projection-season-grid {
+  opacity: 0.55;
+}
+.projection-season.is-opted-out .projection-season-surplus {
+  text-decoration: line-through;
+}
+.projection-season .row-flag {
+  display: block;
+  margin-top: 6px;
+  color: var(--red-dark);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
 }
 .projection-row {
   display: grid;
@@ -826,9 +902,9 @@ a:focus-visible {
 .modelled-pay {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  font-size: 11px;
-  text-align: center;
+  gap: 2px;
+  font-size: 12px;
+  text-align: left;
   color: var(--red-dark);
 }
 .modelled-pay strong {
@@ -2418,6 +2494,9 @@ footer {
   color: var(--navy);
   font-size: 11px;
   font-weight: 650;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -3475,13 +3554,15 @@ footer {
 }
 .offer-grid article > button {
   width: 100%;
-  padding: 8px;
+  padding: 8px 10px;
   border: 0;
   border-radius: 6px;
   background: var(--navy);
   color: var(--white);
   font-size: 11px;
   font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
 }
 .offer-disclaimer {
   display: block;

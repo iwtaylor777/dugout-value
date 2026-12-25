@@ -52,7 +52,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         <h2 id="feature-title"><Link href={`/analysis/${feature.slug}`}>{feature.title}</Link></h2>
         <p>{metaDescription(feature.summary)}</p>
         <time dateTime={feature.published}>{feature.dateLabel}</time>
-        <Link className="solid-link" href={`/analysis/${feature.slug}`}>Read the analysis</Link>
       </div>
       {feature.featurePanel}
     </section>

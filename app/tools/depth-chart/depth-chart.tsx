@@ -135,7 +135,7 @@ export function DepthChart() {
           <h2>Roster changes since the season</h2>
           <div>
             {([["Added", moves.arrivals, true], ["Lost", moves.departures, false]] as const).map(([heading, list, joined]) => list.length > 0 && (
-              <div key={heading}><h3>{heading}</h3><ul>{list.map((m) => <li key={m.p.i}><strong>{m.p.n}</strong> <span>{howText(m, joined)}</span> {m.date && (m.source ? <a href={m.source}>{shortDate(m.date)}</a> : <span>{shortDate(m.date)}</span>)}</li>)}</ul></div>
+              <div key={heading}><h3>{heading}</h3><ul>{list.map((m) => <li key={m.p.i}><strong>{m.p.n}</strong> <span>{howText(m, joined)}</span> {m.date && (m.source ? <a href={m.source}>{m.p.n} source ({shortDate(m.date)})</a> : <span>{shortDate(m.date)}</span>)}</li>)}</ul></div>
             ))}
           </div>
         </section>
@@ -240,7 +240,7 @@ export function DepthChart() {
                 </details>
               )}
               {removedEntries.length > 0 && (
-                <p><strong>Removed:</strong> {removedEntries.map((p, i) => <span key={p.i}>{i > 0 && ", "}{label(p)} <button type="button" className="dc-link" onClick={() => setRemoved((r) => r.filter((x) => x !== p.i))}>restore</button></span>)}</p>
+                <p><strong>Removed:</strong> {removedEntries.map((p, i) => <span key={p.i}>{i > 0 && ", "}<button type="button" className="dc-link" onClick={() => setRemoved((r) => r.filter((x) => x !== p.i))}>Restore {label(p)}</button></span>)}</p>
               )}
             </div>
           )}
