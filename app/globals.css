@@ -14,6 +14,18 @@
   --line: #cdbf9f;
   --muted: #6f756e;
   --white: #fffdf7;
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.75rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 2.75rem;
+  --text-display: 3.375rem;
 }
 * {
   box-sizing: border-box;
@@ -100,14 +112,14 @@ a:focus-visible {
 .source-list > span {
   margin: 0 0 8px;
   color: var(--red);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-transform: none;
   letter-spacing: normal;
   font-weight: 800;
 }
 .intro h1 {
   font:
-    700 clamp(38px, 5vw, 67px) / 0.98 Georgia,
+    700 clamp(2.375rem, calc(1.5rem + 6.25vw), 4rem) / 0.98 Georgia,
     "Times New Roman",
     serif;
   letter-spacing: -0.045em;
@@ -116,7 +128,7 @@ a:focus-visible {
 }
 .lede {
   font:
-    400 18px/1.55 Georgia,
+    400 var(--text-lg)/1.55 Georgia,
     "Times New Roman",
     serif;
   max-width: 780px;
@@ -135,7 +147,7 @@ a:focus-visible {
 }
 .snapshot strong {
   font:
-    700 20px/1.2 Georgia,
+    700 var(--text-xl)/1.2 Georgia,
     serif;
 }
 .snapshot small {
@@ -161,10 +173,10 @@ a:focus-visible {
 .model-strip span {
   margin: 0 0 3px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .model-strip strong {
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .model-strip button {
   border: 0;
@@ -190,7 +202,7 @@ a:focus-visible {
 }
 .assumption-panel label > span {
   grid-column: 1/-1;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   color: #cbd3d9;
 }
 .assumption-panel .compact-input {
@@ -203,7 +215,7 @@ a:focus-visible {
 .assumption-panel p {
   grid-column: 1/-1;
   margin: 3px 0 0;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   color: #cbd3d9;
 }
 .trade-shell {
@@ -249,7 +261,7 @@ a:focus-visible {
   background: transparent;
   color: var(--navy);
   font:
-    700 24px Georgia,
+    700 var(--text-2xl) Georgia,
     serif;
   width: 100%;
   max-width: 210px;
@@ -257,7 +269,7 @@ a:focus-visible {
 }
 .side-heading > strong {
   font:
-    700 25px Georgia,
+    700 1.5625rem Georgia,
     serif;
   white-space: nowrap;
 }
@@ -306,7 +318,7 @@ a:focus-visible {
   color: var(--paper-light);
   border-radius: 50%;
   font:
-    700 13px Georgia,
+    700 var(--text-sm) Georgia,
     serif;
 }
 .player-copy {
@@ -320,32 +332,32 @@ a:focus-visible {
 }
 .player-copy strong {
   font:
-    700 16px Georgia,
+    700 var(--text-base) Georgia,
     serif;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .player-copy small {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   color: var(--muted);
   margin-top: 2px;
 }
 .value-range {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   color: var(--red-dark);
   margin-top: 5px;
 }
 .player-value {
   text-align: right;
   font:
-    700 18px Georgia,
+    700 var(--text-lg) Georgia,
     serif;
   color: var(--navy);
   white-space: nowrap;
 }
 .player-value small {
-  font: 700 11px var(--font-geist-sans);
+  font: 700 var(--text-2xs) var(--font-geist-sans);
   text-transform: none;
   letter-spacing: normal;
   color: var(--muted);
@@ -357,7 +369,7 @@ a:focus-visible {
   border: 0;
   background: transparent;
   color: #988c74;
-  font-size: 18px;
+  font-size: var(--text-lg);
   line-height: 1;
 }
 .add-row {
@@ -373,7 +385,7 @@ a:focus-visible {
   background: transparent;
   color: var(--ink);
   padding: 9px 8px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .add-row select {
   width: 100%;
@@ -397,7 +409,7 @@ a:focus-visible {
   color: var(--gold);
   text-transform: none;
   letter-spacing: normal;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 800;
   padding: 5px 8px;
   transform: rotate(-2deg);
@@ -408,14 +420,14 @@ a:focus-visible {
 }
 .trade-verdict > strong {
   font:
-    700 28px Georgia,
+    700 var(--text-3xl) Georgia,
     serif;
   margin: 13px 0 2px;
 }
 .trade-verdict p {
   margin: 0;
   color: #d3dce2;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .trade-verdict button {
   margin-top: 16px;
@@ -423,7 +435,7 @@ a:focus-visible {
   border: 1px solid rgba(255, 255, 255, 0.3);
   color: var(--white);
   padding: 7px 10px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .balance-track {
   position: relative;
@@ -460,12 +472,12 @@ a:focus-visible {
 .section-title h2 {
   margin: 0;
   font:
-    700 27px Georgia,
+    700 1.6875rem Georgia,
     serif;
   color: var(--navy);
 }
 .section-title p {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   color: var(--muted);
   max-width: 270px;
   text-align: right;
@@ -486,13 +498,13 @@ a:focus-visible {
   align-items: center;
   padding: 9px 4px;
   border-bottom: 1px solid var(--line);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .ledger-row > span:last-child {
   text-align: right;
 }
 .ledger-head {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-transform: none;
   letter-spacing: normal;
   color: var(--muted);
@@ -534,7 +546,7 @@ a:focus-visible {
 }
 .ledger-excluded > small {
   text-align: center;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-style: italic;
 }
 .empty-ledger {
@@ -561,7 +573,7 @@ a:focus-visible {
 }
 .editor-heading h2 {
   font:
-    700 27px Georgia,
+    700 1.6875rem Georgia,
     serif;
   margin: 2px 0 0;
   color: var(--navy);
@@ -593,7 +605,7 @@ a:focus-visible {
 .form-grid label > span,
 .wide-field > span {
   display: block;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-transform: none;
   letter-spacing: normal;
   color: var(--muted);
@@ -631,7 +643,7 @@ a:focus-visible {
 .contract-scenario label > span {
   margin: 0;
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 800;
   letter-spacing: normal;
   text-transform: none;
@@ -648,12 +660,12 @@ a:focus-visible {
 .contract-scenario p {
   margin: 9px 0 3px;
   color: #3f4746;
-  font: 400 11px/1.45 Georgia, serif;
+  font: 400 var(--text-2xs)/1.45 Georgia, serif;
 }
 .contract-scenario small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.4;
 }
 .risk-field {
@@ -662,7 +674,7 @@ a:focus-visible {
 .risk-field label {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
 }
 .risk-field input {
@@ -686,14 +698,14 @@ a:focus-visible {
 }
 .projection-title small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   margin-top: 2px;
 }
 .projection-title button {
   background: transparent;
   border: 1px solid var(--line);
   padding: 5px 7px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .talent-update-card {
   margin: 0 0 12px;
@@ -714,7 +726,7 @@ a:focus-visible {
 }
 .talent-update-head span {
   color: var(--red-dark);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 800;
   letter-spacing: normal;
   text-transform: none;
@@ -722,17 +734,17 @@ a:focus-visible {
 .talent-update-head strong {
   margin-top: 3px;
   color: var(--navy);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .talent-update-head small,
 .talent-update-card > small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .talent-update-card > p {
   margin: 8px 0;
   color: #515b5c;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
 }
 .talent-update-years {
@@ -747,7 +759,7 @@ a:focus-visible {
   padding: 5px 7px;
   border-radius: 4px;
   background: rgba(255, 253, 247, 0.75);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-variant-numeric: tabular-nums;
 }
 .talent-update-years i {
@@ -766,13 +778,13 @@ a:focus-visible {
 .talent-update-card summary {
   color: var(--red-dark);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 800;
 }
 .talent-update-card details p {
   margin: 8px 0;
   color: #515b5c;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.5;
 }
 .talent-provider-list {
@@ -787,12 +799,12 @@ a:focus-visible {
   border: 1px solid rgba(205, 191, 159, 0.7);
   border-radius: 4px;
   background: var(--paper-light);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .talent-provider-list small {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .projection-table {
   font-variant-numeric: tabular-nums;
@@ -806,7 +818,7 @@ a:focus-visible {
   border-bottom: 1px solid var(--line);
 }
 .projection-head {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-transform: none;
   letter-spacing: normal;
   color: var(--muted);
@@ -815,19 +827,19 @@ a:focus-visible {
 .projection-row input,
 .projection-row select {
   padding: 6px 4px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .projection-row > strong {
   text-align: right;
   font:
-    700 12px Georgia,
+    700 var(--text-xs) Georgia,
     serif;
 }
 .modelled-pay {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-align: center;
   color: var(--red-dark);
 }
@@ -836,7 +848,7 @@ a:focus-visible {
 }
 .modelled-pay small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.1;
 }
 .salary-input-wrap {
@@ -846,7 +858,7 @@ a:focus-visible {
   gap: 2px;
 }
 .salary-input-wrap small {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.15;
   color: var(--muted);
 }
@@ -859,26 +871,26 @@ a:focus-visible {
   padding: 13px;
 }
 .math-box span {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-transform: none;
   letter-spacing: normal;
   color: #cbd3d9;
 }
 .math-box strong {
   font:
-    700 24px Georgia,
+    700 var(--text-2xl) Georgia,
     serif;
 }
 .math-box p {
   grid-column: 1/-1;
   margin: 2px 0 0;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   color: #cbd3d9;
 }
 .math-box > small {
   grid-column: 1/-1;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   color: #cbd3d9;
 }
 .prospect-fields {
@@ -907,26 +919,26 @@ a:focus-visible {
   display: block;
 }
 .prospect-output span {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-transform: none;
   letter-spacing: normal;
   color: #bdcbd5;
 }
 .prospect-output strong {
   font:
-    700 20px Georgia,
+    700 var(--text-xl) Georgia,
     serif;
   margin-top: 4px;
 }
 .prospect-range-note {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
   text-align: right;
 }
 .editor-note {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.5;
   color: var(--muted);
   padding-left: 10px;
@@ -943,7 +955,7 @@ a:focus-visible {
 }
 .editor-empty h2 {
   font:
-    700 26px Georgia,
+    700 1.625rem Georgia,
     serif;
   color: var(--navy);
 }
@@ -965,18 +977,18 @@ a:focus-visible {
 .method-grid b {
   color: var(--gold);
   font:
-    700 22px Georgia,
+    700 1.375rem Georgia,
     serif;
 }
 .method-grid h3 {
   font:
-    700 20px Georgia,
+    700 var(--text-xl) Georgia,
     serif;
   margin: 4px 0 8px;
 }
 .method-grid p {
   font:
-    400 13px/1.6 Georgia,
+    400 var(--text-sm)/1.6 Georgia,
     serif;
   margin: 0;
   color: #4f5553;
@@ -995,7 +1007,7 @@ a:focus-visible {
 }
 .source-list a {
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   text-decoration-color: var(--gold);
   text-underline-offset: 3px;
@@ -1012,7 +1024,7 @@ footer {
 }
 
 footer p {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   max-width: 760px;
   text-align: right;
 }
@@ -1074,10 +1086,10 @@ footer p {
     padding-top: 26px;
   }
   .intro h1 {
-    font-size: 42px;
+    font-size: 2.625rem;
   }
   .lede {
-    font-size: 16px;
+    font-size: var(--text-base);
   }
   .model-strip {
     grid-template-columns: 1fr;
@@ -1097,10 +1109,10 @@ footer p {
     align-items: flex-start;
   }
   .side-heading > strong {
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
   .side-heading input {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
   .player-main {
     grid-template-columns: 36px minmax(0, 1fr);
@@ -1125,7 +1137,7 @@ footer p {
     gap: 5px;
   }
   .ledger-head {
-    font-size: 11px;
+    font-size: var(--text-2xs);
   }
   .section-title {
     display: block;
@@ -1171,20 +1183,20 @@ footer p {
 .package-shape-note span {
   margin-bottom: 3px;
   color: var(--red);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 800;
   letter-spacing: normal;
   text-transform: none;
 }
 .package-shape-note strong {
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.35;
 }
 .trade-verdict .package-shape-note p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
 }
 
@@ -1252,7 +1264,7 @@ body {
   display: block;
   margin-bottom: 6px;
   color: var(--red);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
   letter-spacing: normal;
   text-transform: none;
@@ -1270,14 +1282,14 @@ body {
   background: var(--paper-light);
   color: var(--ink);
   text-align: left;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
 }
 .timing-presets button small {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 500;
 }
 .timing-presets button.is-active {
@@ -1295,7 +1307,7 @@ body {
   display: block;
   margin-top: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.4;
 }
 .methodology {
@@ -1346,7 +1358,7 @@ body {
   padding: 12px 20px;
   background: #ece3cd;
   border-bottom: 1px solid var(--line);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   color: var(--muted);
 }
 .package-explainer span {
@@ -1371,7 +1383,7 @@ body {
   background: transparent;
   color: var(--navy);
   font:
-    700 21px Georgia,
+    700 1.3125rem Georgia,
     serif;
   width: 100%;
   max-width: 245px;
@@ -1380,7 +1392,7 @@ body {
 .side-heading small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   margin-top: 6px;
 }
 .identity-card {
@@ -1392,14 +1404,14 @@ body {
   margin-bottom: 10px;
 }
 .identity-card span {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 800;
   color: var(--red);
   letter-spacing: normal;
 }
 .identity-card strong {
   font:
-    700 16px Georgia,
+    700 var(--text-base) Georgia,
     serif;
 }
 .identity-card small {
@@ -1423,21 +1435,21 @@ body {
   display: block;
 }
 .provenance-card span {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-transform: none;
   letter-spacing: normal;
   color: var(--muted);
   margin-bottom: 3px;
 }
 .provenance-card strong {
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .provenance-card > small {
   grid-column: 1/-1;
   background: var(--paper-deep);
   padding: 7px 10px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 @media (max-width: 860px) {
   .package-explainer {
@@ -1451,7 +1463,7 @@ body {
 }
 @media (max-width: 560px) {
   .side-heading .team-select {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .provenance-card {
     grid-template-columns: 1fr;
@@ -1466,7 +1478,7 @@ body {
 .rookie-valuation > div:first-child span,
 .rookie-valuation label > span {
   display: block;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-transform: none;
   letter-spacing: normal;
   color: var(--red);
@@ -1479,12 +1491,12 @@ body {
 }
 .rookie-valuation > div:first-child strong {
   font:
-    700 16px Georgia,
+    700 var(--text-base) Georgia,
     serif;
   color: var(--navy);
 }
 .rookie-valuation > div:first-child small {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   color: var(--muted);
   margin-top: 3px;
 }
@@ -1504,12 +1516,12 @@ body {
   justify-content: space-between;
   gap: 10px;
   margin-top: 8px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   color: var(--muted);
 }
 .ros-note {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
   color: var(--muted);
   padding: 9px 10px;
@@ -1538,7 +1550,7 @@ body {
 }
 body {
   background: var(--paper);
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 
 .brand-ball {
@@ -1555,7 +1567,7 @@ body {
 }
 .intro h1 {
   font:
-    700 clamp(28px, 3.2vw, 38px) / 1.05 Georgia,
+    700 clamp(var(--text-3xl), calc(1.125rem + 3.2vw), 2.375rem) / 1.05 Georgia,
     "Times New Roman",
     serif;
   letter-spacing: -0.035em;
@@ -1570,13 +1582,13 @@ body {
 .side-heading span,
 .source-list > span {
   color: var(--red);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   letter-spacing: normal;
   margin-bottom: 4px;
 }
 .lede {
   font:
-    400 13px/1.45 var(--font-geist-sans),
+    400 var(--text-sm)/1.45 var(--font-geist-sans),
     Arial,
     sans-serif;
   color: var(--muted);
@@ -1587,12 +1599,12 @@ body {
 }
 .snapshot strong {
   font:
-    650 13px var(--font-geist-sans),
+    650 var(--text-sm) var(--font-geist-sans),
     Arial,
     sans-serif;
 }
 .snapshot small {
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .model-strip {
   display: flex;
@@ -1609,13 +1621,13 @@ body {
   padding: 9px 12px;
 }
 .model-strip strong {
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .model-strip button {
   background: transparent;
   color: var(--navy);
   border-left: 1px solid var(--line);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .assumption-panel {
   background: var(--paper-light);
@@ -1642,7 +1654,7 @@ body {
 .package-explainer {
   padding: 10px 16px;
   background: var(--paper-light);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .package-explainer span {
   color: var(--muted);
@@ -1666,7 +1678,7 @@ body {
 }
 .side-heading .team-select {
   font:
-    650 18px var(--font-geist-sans),
+    650 var(--text-lg) var(--font-geist-sans),
     Arial,
     sans-serif;
   border: 1px solid var(--line);
@@ -1682,7 +1694,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .side-heading > strong {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .player-stack {
   gap: 6px;
@@ -1692,7 +1704,7 @@ body {
   border-radius: 5px;
   padding: 18px 14px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.4;
   text-align: center;
 }
@@ -1706,7 +1718,7 @@ body {
   border: 1px dashed var(--line);
   border-radius: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .cash-adjustment.has-cash {
   border-style: solid;
@@ -1735,13 +1747,13 @@ body {
   background: transparent;
   color: var(--navy);
   padding: 3px 2px;
-  font: 650 11px var(--font-geist-sans);
+  font: 650 var(--text-2xs) var(--font-geist-sans);
   text-align: right;
 }
 .cash-adjustment small {
   flex-basis: 100%;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.35;
 }
 .cash-adjustment.has-cash {
@@ -1772,19 +1784,19 @@ body {
 }
 .player-copy strong {
   font:
-    650 14px var(--font-geist-sans),
+    650 var(--text-md) var(--font-geist-sans),
     Arial,
     sans-serif;
 }
 .player-copy small,
 .value-range {
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .value-range {
   color: var(--muted);
 }
 .player-value {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .add-row {
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -1798,7 +1810,7 @@ body {
   color: var(--ink);
   border-radius: 5px;
   padding: 9px 8px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .trade-verdict {
   background: var(--paper-deep);
@@ -1815,7 +1827,7 @@ body {
   padding: 5px 8px;
   background: rgba(162, 80, 67, 0.12);
   color: var(--red);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .verdict-stamp.balanced {
   background: rgba(71, 112, 94, 0.12);
@@ -1823,12 +1835,12 @@ body {
 }
 .trade-verdict > strong {
   font:
-    650 15px var(--font-geist-sans);
+    650 0.9375rem var(--font-geist-sans);
   margin: 12px 0 5px;
 }
 .trade-verdict p {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.4;
 }
 .trade-verdict .trade-caveat {
@@ -1857,7 +1869,7 @@ body {
   min-height: 14px;
   margin-top: 6px;
   color: #4d5b62;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .balance-track {
   display: none;
@@ -1872,13 +1884,13 @@ body {
 .section-title h2,
 .editor-heading h2 {
   font:
-    650 18px var(--font-geist-sans),
+    650 var(--text-lg) var(--font-geist-sans),
     Arial,
     sans-serif;
 }
 .section-title button {
   border-radius: 5px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .ledger-table {
   margin-top: 12px;
@@ -1927,14 +1939,14 @@ body {
 .tradeability-card span {
   margin-bottom: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
   letter-spacing: normal;
   text-transform: none;
 }
 .tradeability-card strong {
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .tradeability-card select {
   max-width: 150px;
@@ -1943,12 +1955,12 @@ body {
   background: var(--white);
   color: var(--ink);
   padding: 7px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .tradeability-card small {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.4;
 }
 .availability-card {
@@ -1969,27 +1981,27 @@ body {
 .availability-card span {
   margin-bottom: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
   letter-spacing: normal;
   text-transform: none;
 }
 .availability-card strong {
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .availability-card b {
   padding: 4px 7px;
   border-radius: 999px;
   background: rgba(178, 82, 62, 0.1);
   color: var(--red-dark);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   white-space: nowrap;
 }
 .availability-card small {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
 }
 .trade-verdict .availability-caveat {
@@ -2006,7 +2018,7 @@ body {
 .rookie-valuation > div:first-child span,
 .rookie-valuation label > span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .risk-field label,
 .form-grid label > span,
@@ -2015,7 +2027,7 @@ body {
 .projection-row input,
 .projection-row select,
 .modelled-pay {
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .math-box,
 .prospect-output > div {
@@ -2033,13 +2045,13 @@ body {
 }
 .method-grid h3 {
   font:
-    650 16px var(--font-geist-sans),
+    650 var(--text-base) var(--font-geist-sans),
     Arial,
     sans-serif;
 }
 .method-grid p {
   font:
-    400 13px/1.55 var(--font-geist-sans),
+    400 var(--text-sm)/1.55 var(--font-geist-sans),
     Arial,
     sans-serif;
 }
@@ -2059,7 +2071,7 @@ footer {
   background: transparent;
   color: var(--muted);
   padding: 9px 12px 11px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 650;
 }
 .workspace-tabs button:hover {
@@ -2123,24 +2135,24 @@ footer {
 }
 .picker-menu button strong {
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .picker-menu button small {
   margin-top: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .picker-menu button b {
   color: var(--navy);
   font-family: var(--font-geist-sans);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   white-space: nowrap;
 }
 .picker-menu p {
   margin: 0;
   padding: 12px 10px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .rankings-panel {
   overflow: hidden;
@@ -2164,7 +2176,7 @@ footer {
   display: block;
   margin-bottom: 4px;
   color: var(--red);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
   letter-spacing: normal;
   text-transform: none;
@@ -2172,13 +2184,13 @@ footer {
 .rankings-heading h2 {
   margin: 0;
   color: var(--navy);
-  font: 700 26px/1.1 Georgia, "Times New Roman", serif;
+  font: 700 1.625rem/1.1 Georgia, "Times New Roman", serif;
 }
 .rankings-heading p {
   max-width: 620px;
   margin: 7px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 .rankings-heading > strong {
@@ -2186,7 +2198,7 @@ footer {
   border: 1px solid var(--gold);
   border-radius: 999px;
   color: var(--red-dark);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-transform: none;
   letter-spacing: normal;
   white-space: nowrap;
@@ -2208,7 +2220,7 @@ footer {
   border-radius: 5px;
   background: #fffdf8;
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .ranking-type > div {
   display: flex;
@@ -2224,7 +2236,7 @@ footer {
   border-radius: 4px;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .ranking-type button.is-active {
   background: var(--paper-light);
@@ -2245,7 +2257,7 @@ footer {
 .ranking-head {
   min-height: 40px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
   letter-spacing: normal;
   text-transform: none;
@@ -2258,20 +2270,20 @@ footer {
 }
 .ranking-number {
   color: var(--red);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .ranking-player strong,
 .ranking-player small {
   display: block;
 }
 .ranking-player strong {
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .ranking-player small,
 .ranking-range {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .type-pill {
   width: fit-content;
@@ -2279,7 +2291,7 @@ footer {
   border-radius: 999px;
   background: rgba(49, 90, 112, 0.1);
   color: var(--navy-2);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
 }
 .type-pill.prospect {
@@ -2287,7 +2299,7 @@ footer {
   color: var(--red-dark);
 }
 .ranking-value {
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .ranking-row > button {
   padding: 7px 8px;
@@ -2295,7 +2307,7 @@ footer {
   border-radius: 5px;
   background: transparent;
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .ranking-row > button:hover {
   border-color: var(--gold);
@@ -2333,19 +2345,19 @@ footer {
 .projection-filters label > span {
   margin-bottom: 4px;
   color: var(--red);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
   letter-spacing: normal;
   text-transform: none;
 }
 .projection-board-note strong {
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .projection-board-note p {
   margin: 0;
   color: #55605f;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.5;
 }
 .projection-filters {
@@ -2366,7 +2378,7 @@ footer {
   border-radius: 7px;
   background: var(--white);
   color: var(--ink);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .three-year-table-wrap {
   overflow-x: auto;
@@ -2392,7 +2404,7 @@ footer {
 .three-year-head {
   min-height: 40px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
   letter-spacing: normal;
   text-transform: none;
@@ -2416,7 +2428,7 @@ footer {
   border: 0;
   background: none;
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -2438,24 +2450,24 @@ footer {
 }
 .projection-detail dt {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 650;
 }
 .projection-detail dd {
   margin: 2px 0 0;
   color: var(--navy);
   font-family: var(--font-geist-sans);
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 .projection-detail dd small {
   font-family: var(--font-geist-sans), Arial, sans-serif;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .projection-detail p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .projection-player strong,
 .projection-player small,
@@ -2468,14 +2480,14 @@ footer {
 }
 .projection-player strong {
   color: var(--navy);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .projection-player small,
 .projection-war-cell small,
 .projection-signal small {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.35;
 }
 .projection-war-cell,
@@ -2487,17 +2499,17 @@ footer {
 .projection-total {
   color: var(--navy);
   font-family: var(--font-geist-sans);
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 .projection-total small {
   margin-top: 2px;
   color: var(--muted);
-  font: 700 11px/1 var(--font-geist-sans), Arial, sans-serif;
+  font: 700 var(--text-2xs)/1 var(--font-geist-sans), Arial, sans-serif;
   text-transform: none;
 }
 .projection-signal strong {
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .projection-signal.positive strong {
   color: var(--green);
@@ -2511,7 +2523,7 @@ footer {
   border-radius: 7px;
   background: transparent;
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .three-year-row > button:hover {
   border-color: var(--gold);
@@ -2572,7 +2584,7 @@ footer {
     padding-top: 16px;
   }
   .intro h1 {
-    font-size: 28px;
+    font-size: var(--text-3xl);
   }
   .snapshot {
     min-width: 0;
@@ -2672,18 +2684,18 @@ footer {
 .scoreboard-team span {
   margin-bottom: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
 }
 .scoreboard-team strong {
   color: var(--navy);
-  font: 700 21px var(--font-geist-sans);
+  font: 700 1.3125rem var(--font-geist-sans);
   font-variant-numeric: tabular-nums;
 }
 .scoreboard-team small {
   margin-top: 3px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .scoreboard-team-right {
   text-align: right;
@@ -2698,11 +2710,11 @@ footer {
 .scoreboard-center > strong {
   margin: 7px 0 2px;
   color: var(--navy);
-  font: 650 12px var(--font-geist-sans);
+  font: 650 var(--text-xs) var(--font-geist-sans);
 }
 .scoreboard-center > p {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .scoreboard-context {
   display: flex;
@@ -2716,7 +2728,7 @@ footer {
   border: 1px solid rgba(162, 80, 67, 0.18);
   border-radius: 999px;
   background: rgba(162, 80, 67, 0.06);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 650;
 }
 .trade-verdict .package-shape-note {
@@ -2751,7 +2763,7 @@ footer {
   border-radius: 999px;
   background: rgba(49, 90, 112, 0.1);
   color: var(--navy-2);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
   letter-spacing: normal;
   white-space: nowrap;
@@ -2767,13 +2779,13 @@ footer {
   border-radius: 4px;
   background: transparent;
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .picker-heading {
   display: block;
   padding: 5px 9px 6px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 650;
 }
 .player-card:hover,
@@ -2803,7 +2815,7 @@ footer {
 .ranking-filters label > span,
 .ranking-type > span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 650;
   letter-spacing: normal;
   text-transform: none;
@@ -2859,7 +2871,7 @@ footer {
   display: block;
   margin-top: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
 }
 .methodology {
@@ -2890,7 +2902,7 @@ footer {
 .method-sidebar > div > span {
   display: block;
   color: var(--red);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
   letter-spacing: normal;
   text-transform: none;
@@ -2899,7 +2911,7 @@ footer {
   max-width: 800px;
   margin: 8px 0 14px;
   color: var(--navy);
-  font-size: clamp(32px, 4.2vw, 54px);
+  font-size: clamp(2rem, calc(1.375rem + 5vw), var(--text-display));
   line-height: 1.02;
   letter-spacing: -0.045em;
 }
@@ -2907,12 +2919,12 @@ footer {
   max-width: 800px;
   margin: 0;
   color: #46535b;
-  font: 400 clamp(17px, 1.7vw, 20px)/1.58 Georgia, serif;
+  font: 400 clamp(1.0625rem, calc(0.75rem + 1.25vw), var(--text-xl))/1.58 Georgia, serif;
 }
 .method-byline {
   margin: 16px 0 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 650;
 }
 .method-hero button {
@@ -2922,7 +2934,7 @@ footer {
   border-radius: 7px;
   background: transparent;
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
 }
 .method-hero button:hover {
@@ -2942,7 +2954,7 @@ footer {
 .method-short-version p {
   margin: 0;
   color: #34434d;
-  font: 400 16px/1.6 Georgia, serif;
+  font: 400 var(--text-base)/1.6 Georgia, serif;
 }
 .method-layout {
   display: grid;
@@ -2964,14 +2976,14 @@ footer {
 .method-story h3 {
   margin: 0 0 14px;
   color: var(--navy);
-  font-size: clamp(23px, 2.5vw, 30px);
+  font-size: clamp(1.4375rem, calc(1rem + 2.2vw), 1.875rem);
   line-height: 1.12;
   letter-spacing: -0.025em;
 }
 .method-story p {
   margin: 0 0 16px;
   color: #3f4b52;
-  font: 400 16px/1.72 Georgia, serif;
+  font: 400 var(--text-base)/1.72 Georgia, serif;
 }
 .method-formula,
 .risk-explainer {
@@ -2989,7 +3001,7 @@ footer {
 }
 .method-formula strong {
   display: block;
-  font: 650 17px/1.45 "Avenir Next", var(--font-geist-sans), Arial, sans-serif;
+  font: 650 1.0625rem/1.45 "Avenir Next", var(--font-geist-sans), Arial, sans-serif;
 }
 .risk-explainer {
   border: 1px solid #d7c28e;
@@ -2999,13 +3011,13 @@ footer {
   display: block;
   margin: 6px 0 7px;
   color: var(--navy);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.4;
 }
 .risk-explainer p {
   margin: 0;
   color: #4d5554;
-  font: 400 14px/1.6 "Avenir Next", var(--font-geist-sans), Arial, sans-serif;
+  font: 400 var(--text-md)/1.6 "Avenir Next", var(--font-geist-sans), Arial, sans-serif;
 }
 .method-sidebar {
   position: sticky;
@@ -3031,24 +3043,24 @@ footer {
 }
 .method-sidebar dt {
   color: var(--navy);
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 750;
 }
 .method-sidebar dd {
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.4;
 }
 .method-signal-key h4 {
   margin: 15px 0 4px;
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .method-signal-key p {
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.5;
 }
 .methodology > .source-list {
@@ -3082,7 +3094,7 @@ footer {
     grid-template-columns: 1fr;
   }
   .method-story p {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 }
 
@@ -3109,7 +3121,7 @@ footer {
   display: block;
   margin-bottom: 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   letter-spacing: normal;
   text-transform: none;
@@ -3117,14 +3129,14 @@ footer {
 .discovery-heading h2 {
   margin: 0 0 6px;
   color: var(--navy);
-  font-size: 25px;
+  font-size: 1.5625rem;
   letter-spacing: -0.025em;
 }
 .discovery-heading p {
   max-width: 700px;
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.55;
 }
 .discovery-heading > b {
@@ -3133,7 +3145,7 @@ footer {
   border-radius: 999px;
   background: rgba(157, 63, 47, 0.09);
   color: var(--red-dark);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .discovery-controls {
   display: grid;
@@ -3155,7 +3167,7 @@ footer {
   background: var(--white);
   color: var(--ink);
   padding: 8px 10px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 650;
 }
 .discovery-source {
@@ -3168,12 +3180,12 @@ footer {
 }
 .discovery-source strong {
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .discovery-source a {
   margin-top: 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-underline-offset: 2px;
 }
 .discovery-explainer {
@@ -3191,7 +3203,7 @@ footer {
 .discovery-explainer p {
   margin: 0;
   color: #55605f;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.55;
 }
 .discovery-columns {
@@ -3222,18 +3234,18 @@ footer {
   border-radius: 50%;
   background: var(--navy);
   color: var(--white);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
 }
 .discovery-section-title h3 {
   margin: 0 0 2px;
   color: var(--navy);
-  font-size: 16px;
+  font-size: var(--text-base);
 }
 .discovery-section-title p {
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.4;
 }
 .need-list,
@@ -3290,7 +3302,7 @@ footer {
 }
 .need-identity strong {
   color: var(--navy);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .need-identity small,
 .need-metric small,
@@ -3300,12 +3312,12 @@ footer {
 .target-value small {
   margin-top: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.3;
 }
 .need-metric b {
   color: var(--navy);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .need-status {
   justify-self: end;
@@ -3313,7 +3325,7 @@ footer {
   border-radius: 999px;
   background: rgba(63, 105, 88, 0.09);
   color: var(--green);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -3338,7 +3350,7 @@ footer {
 .target-player strong {
   overflow: hidden;
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3349,18 +3361,18 @@ footer {
   border-radius: 999px;
   background: rgba(157, 63, 47, 0.08);
   color: var(--red-dark);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-style: normal;
   font-weight: 700;
 }
 .target-upgrade strong {
   color: var(--green);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .target-market b,
 .target-value b {
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .discovery-empty {
   padding: 36px 20px;
@@ -3371,11 +3383,11 @@ footer {
 }
 .discovery-empty strong {
   color: var(--navy);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .discovery-empty p {
   margin: 5px 0 0;
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .offer-board {
   background: #f5ecd8;
@@ -3404,13 +3416,13 @@ footer {
 }
 .offer-empty strong {
   color: var(--navy);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .offer-empty p {
   max-width: 540px;
   margin: 6px auto 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.5;
 }
 .offer-heading {
@@ -3423,12 +3435,12 @@ footer {
 }
 .offer-heading span {
   color: var(--red);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
 }
 .offer-heading strong {
   color: var(--navy);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .offer-grid ul {
   display: grid;
@@ -3452,25 +3464,25 @@ footer {
 .offer-grid li strong {
   overflow: hidden;
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .offer-grid li small {
   margin-top: 1px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .offer-grid li > b {
   flex: 0 0 auto;
   color: var(--ink);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .offer-grid article > p {
   margin: auto 0 10px;
   padding-top: 7px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
 }
 .offer-grid article > button {
@@ -3480,14 +3492,14 @@ footer {
   border-radius: 6px;
   background: var(--navy);
   color: var(--white);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
 }
 .offer-disclaimer {
   display: block;
   margin-top: 11px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.5;
 }
 @media (max-width: 1080px) {
@@ -3568,7 +3580,7 @@ footer {
 .model-strip .deadline-toggle strong {
   margin-top: 3px;
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .model-strip .deadline-toggle:hover,
 .model-strip .deadline-toggle.is-active {
@@ -3602,27 +3614,27 @@ footer {
 .deadline-value-card span {
   margin-bottom: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
   letter-spacing: normal;
   text-transform: none;
 }
 .deadline-value-card strong {
   color: var(--navy);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .deadline-value-card b {
   padding: 4px 7px;
   border-radius: 999px;
   background: rgba(213, 162, 79, 0.18);
   color: var(--red-dark);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   white-space: nowrap;
 }
 .deadline-value-card small {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
 }
 @media (max-width: 860px) {
@@ -3686,7 +3698,7 @@ footer {
   padding: 10px 13px;
   color: var(--navy);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   list-style: none;
 }
@@ -3699,7 +3711,7 @@ footer {
   content: "+";
   flex: 0 0 auto;
   color: var(--red);
-  font-size: 18px;
+  font-size: var(--text-lg);
   font-weight: 500;
   line-height: 1;
 }
@@ -3725,7 +3737,7 @@ footer {
 .editor-summary {
   margin: 0 0 12px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.5;
 }
 .editor-advanced {
@@ -3736,7 +3748,7 @@ footer {
   margin-left: 12px;
 }
 .editor-advanced[open] > summary { margin-bottom: 12px; }
-.projection-baseline-note { margin: 8px 24px 20px; font-size: 12px; line-height: 1.7; color: var(--muted); }
+.projection-baseline-note { margin: 8px 24px 20px; font-size: var(--text-xs); line-height: 1.7; color: var(--muted); }
 .projection-baseline-note a { color: var(--red-dark); }
 .editor-advanced[open] > :last-child {
   margin-bottom: 12px;
@@ -3853,7 +3865,7 @@ footer {
   max-width: 640px;
 }
 .timing-presets button small {
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 .timing-presets button:disabled,
 .model-strip .deadline-toggle:disabled,
@@ -3866,14 +3878,14 @@ footer {
   max-width: 640px;
   margin-top: 6px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.4;
 }
 .tool-article-link {
   display: inline-block;
   margin-top: 8px;
   color: var(--red-dark);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -3881,7 +3893,7 @@ footer {
 .ranking-player small.ranking-drivers {
   margin-top: 3px;
   color: var(--navy-2);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 650;
 }
 .ranking-tags {
@@ -3894,7 +3906,7 @@ footer {
 .ranking-tags em {
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-style: normal;
   line-height: 1.4;
 }
@@ -3941,8 +3953,8 @@ footer {
   background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
-.value-dialog-bar strong { font-size: 14px; }
-.value-dialog-bar p, .value-dialog-note { font-size: 12px; line-height: 1.5; color: var(--muted); margin: 4px 0 0; }
+.value-dialog-bar strong { font-size: var(--text-md); }
+.value-dialog-bar p, .value-dialog-note { font-size: var(--text-xs); line-height: 1.5; color: var(--muted); margin: 4px 0 0; }
 .value-dialog-bar button {
   flex-shrink: 0;
   min-height: 44px;
@@ -3954,7 +3966,7 @@ footer {
   cursor: pointer;
 }
 .value-dialog-bar button:hover { border-color: var(--red); }
-.value-dialog-bar button span { margin-left: 10px; font-size: 20px; }
+.value-dialog-bar button span { margin-left: 10px; font-size: var(--text-xl); }
 .value-dialog-content { padding: 24px; }
 .value-dialog-content .editor { width: 100%; padding: 0; border: 0; box-shadow: none; background: transparent; position: static; }
 .value-dialog-note { margin: 0; padding: 0 24px 22px; }
@@ -3971,20 +3983,20 @@ footer {
   border-radius: 6px;
   background: #fff6e7;
   color: var(--red-dark);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 .editor .editor-summary {
   margin-bottom: 4px;
   color: var(--navy);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 650;
   line-height: 1.45;
 }
 .editor .editor-range-line {
   margin: 0 0 12px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 .editor .editor-range-line:empty {
@@ -3994,7 +4006,7 @@ footer {
 .editor .basis-line {
   margin: 0 0 10px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
 }
 .editor .basis-line {
@@ -4003,7 +4015,7 @@ footer {
 }
 .modelled-pay .est-tag {
   color: var(--red-dark);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-style: normal;
   font-weight: 650;
   cursor: help;
@@ -4019,7 +4031,7 @@ footer {
 .projection-row .row-flag {
   grid-column: 1 / -1;
   color: var(--red-dark);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 650;
   line-height: 1.35;
 }
@@ -4029,7 +4041,7 @@ footer {
   border-top: 1px solid var(--line);
   background: var(--paper-light);
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.6;
 }
 .trade-sensitivity strong {
@@ -4052,7 +4064,7 @@ footer {
 .show-more-row p {
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .show-more-row button {
   padding: 8px 14px;
@@ -4060,7 +4072,7 @@ footer {
   border-radius: 6px;
   background: transparent;
   color: var(--navy);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 .audit-panel {
@@ -4078,7 +4090,7 @@ footer {
 }
 .audit-head span {
   color: var(--red);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 750;
   letter-spacing: normal;
   text-transform: none;
@@ -4086,7 +4098,7 @@ footer {
 .audit-head h2 {
   margin: 2px 0 0;
   color: var(--navy);
-  font-size: 18px;
+  font-size: var(--text-lg);
 }
 .audit-panel .csv-button {
   padding: 8px 14px;
@@ -4094,7 +4106,7 @@ footer {
   border-radius: 6px;
   background: var(--navy);
   color: var(--white);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 .audit-panel .csv-button:disabled {
@@ -4105,19 +4117,19 @@ footer {
   margin: 12px 0 0;
   padding-left: 18px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.6;
 }
 .audit-none {
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .audit-panel > small {
   display: block;
   margin-top: 10px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
 }
 @media (max-width: 640px) {
@@ -4153,19 +4165,19 @@ footer {
 }
 .tool-workspace .kicker {
   color: #8b4233;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   letter-spacing: normal;
 }
 .tool-workspace .intro h1 {
   margin: 0 0 8px;
   color: #142d3d;
-  font: 700 clamp(34px, 4.4vw, 52px) / 1.08 Georgia, "Times New Roman", serif;
+  font: 700 clamp(2.125rem, calc(1.25rem + 5vw), 3.25rem) / 1.08 Georgia, "Times New Roman", serif;
   letter-spacing: -0.03em;
 }
 .tool-workspace .lede {
   max-width: 720px;
   color: #4d5b62;
-  font: 400 16px / 1.6 var(--font-geist-sans), Arial, sans-serif;
+  font: 400 var(--text-base) / 1.6 var(--font-geist-sans), Arial, sans-serif;
 }
 .workspace-bar {
   display: flex;
@@ -4185,7 +4197,7 @@ footer {
 }
 .workspace-bar .workspace-tabs a {
   padding: 9px 14px 11px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 650;
 }
 .workspace-bar .workspace-tabs a[aria-current="page"] {
@@ -4213,7 +4225,7 @@ footer {
   border-radius: 6px;
   background: var(--paper-light);
   color: var(--navy);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 650;
 }
 .toolbar-button:hover {
@@ -4232,7 +4244,7 @@ footer {
   padding: 12px 16px;
   background: #f8e9e1;
   color: #5c2a20;
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 .finder-banner,
@@ -4241,7 +4253,7 @@ footer {
   padding: 12px 16px;
   background: var(--paper-deep);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 .finder-banner {
@@ -4259,7 +4271,7 @@ footer {
 .finder-banner span {
   margin-top: 2px;
   color: #3f4a52;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 @media (min-width: 561px) {
   .scoreboard-line {
@@ -4270,13 +4282,13 @@ footer {
 .scoreboard-center > strong {
   margin: 0 0 4px;
   color: #142d3d;
-  font: 700 clamp(16px, 1.5vw, 19px) / 1.25 Georgia, "Times New Roman", serif;
+  font: 700 clamp(var(--text-base), calc(0.75rem + 1.1vw), 1.1875rem) / 1.25 Georgia, "Times New Roman", serif;
   letter-spacing: -0.01em;
 }
 .scoreboard-center .gap-share {
   display: block;
   color: #4d5b62;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 650;
 }
 .scoreboard-center .verdict-stamp {
@@ -4287,7 +4299,7 @@ footer {
   max-width: 40ch;
   margin: 0 auto;
   color: #3f4d55;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 .trade-verdict .scoreboard-range-note {
@@ -4295,7 +4307,7 @@ footer {
   max-width: none;
   margin: 0;
   color: #4d5b62;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.55;
 }
 .trade-verdict .scoreboard-links {
@@ -4305,7 +4317,7 @@ footer {
   gap: 6px 18px;
   max-width: none;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .scoreboard-links a,
 .trade-verdict .text-button {
@@ -4313,7 +4325,7 @@ footer {
   border: 0;
   background: transparent;
   color: #8b4233;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 650;
   text-decoration: none;
 }
@@ -4330,7 +4342,7 @@ footer {
 }
 .method-hero-actions a {
   color: #8b4233;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 650;
   text-decoration: none;
 }
@@ -4366,7 +4378,6 @@ footer {
   .workspace-bar .workspace-tabs a {
     justify-content: center;
     padding: 9px 4px 11px;
-    font-size: 13px;
   }
   .workspace-bar .workspace-tabs a.is-active::after,
   .workspace-bar .workspace-tabs a[aria-current="page"]::after {
