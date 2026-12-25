@@ -23,7 +23,7 @@ export type TeamSummary = {
   topSurplusAssets: { id: string; name: string; pos: string; surplus: number; controlThrough: number | null }[];
 };
 
-export const teamSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const teamSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 type GmTeamInfo = { name: string; league: string; division: string };
 const gmTeams = gmSim.teams as Record<string, GmTeamInfo>;

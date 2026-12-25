@@ -93,9 +93,3 @@ export function Analytics() {
     </div>}
   </>;
 }
-
-/** Send a custom GA4 event if analytics is loaded; a no-op otherwise. */
-export function trackEvent(name: string, params: Record<string, string | number | boolean> = {}) {
-  const w = window as unknown as { gtag?: (...args: unknown[]) => void };
-  if (typeof w.gtag === "function") w.gtag("event", name, params);
-}

@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-export const USAGE_SEASON = 2026;
-export const USAGE_URL = 'https://statsapi.mlb.com/api/v1/stats?stats=season&group=fielding&season=2026&sportIds=1&playerPool=ALL&gameType=R&limit=5000';
+const USAGE_SEASON = 2026;
+const USAGE_URL = 'https://statsapi.mlb.com/api/v1/stats?stats=season&group=fielding&season=2026&sportIds=1&playerPool=ALL&gameType=R&limit=5000';
 const FIELD_POSITIONS = new Set(['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH']);
 const DEPTH = new URL('../app/data/depth-chart.json', import.meta.url);
 const SNAPSHOT = new URL('../app/data/depth-position-usage.json', import.meta.url);

@@ -1,5 +1,4 @@
 export const MAX_CASH_AMOUNT: 1000;
-export const PACKAGE_SHARED_RISK: 0.4;
 export function normalizeCashAmount(value: unknown): number;
 export function packageValue<T extends object>(
   ids: string[],

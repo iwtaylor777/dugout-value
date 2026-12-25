@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 
 export const SITE_NAME = "Dugout Value";
 export const SITE_URL = "https://www.dugoutvalue.com";
-export const DEFAULT_IMAGE = "/og.png";
-export const IMAGE_WIDTH = 1200;
-export const IMAGE_HEIGHT = 630;
+const DEFAULT_IMAGE = "/og.png";
+const IMAGE_WIDTH = 1200;
+const IMAGE_HEIGHT = 630;
 const IMAGE_ALT = "Dugout Value: Baseball research & tools";
 
 /** "2026-12-07" → "December 7, 2026". */
@@ -56,12 +56,12 @@ export function pageMetadata({ title, description, path, image = DEFAULT_IMAGE, 
  * Every page renders its own <JsonLd>; the layout adds the site-wide Organization and WebSite.
  * ------------------------------------------------------------------------------------------- */
 
-export const AUTHOR_NAME = "Ian Taylor";
-export const REPO_URL = "https://github.com/iwtaylor777/dugout-value";
+const AUTHOR_NAME = "Ian Taylor";
+const REPO_URL = "https://github.com/iwtaylor777/dugout-value";
 const abs = (path: string) => (path.startsWith("http") ? path : `${SITE_URL}${path === "/" ? "" : path}`);
 
-export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
-export const WEBSITE_ID = `${SITE_URL}/#website`;
+const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+const WEBSITE_ID = `${SITE_URL}/#website`;
 export const AUTHOR_ID = `${SITE_URL}/about#ian-taylor`;
 
 type JsonLdObject = Record<string, unknown>;
