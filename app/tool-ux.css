@@ -1,5 +1,5 @@
 /* Tool-specific layout and accessibility. Editorial/research styles stay unchanged. */
-.tool-workspace { --muted: #55605f; --green: #355e4c; --red: #8b4233; --red-dark: #8b4233; }
+.tool-workspace { --green: #355e4c; --red: #8b4233; --red-dark: #8b4233; }
 .tool-workspace .page { padding-top: 12px; display: flex; flex-direction: column; }
 .tool-workspace .workspace-bar { order: -1; margin-bottom: 14px; }
 .tool-workspace .intro { margin: 0 0 14px; }

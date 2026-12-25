@@ -32,8 +32,8 @@
 .feature-copy h2 a:hover, .story-card h3 a:hover, .article-index h2 a:hover { color: #9d3f2f; }
 .feature-copy > p { font-size: 15px; line-height: 1.75; max-width: 450px; color: #4f5b60; }
 .story-meta { font-size: 11px; color: #5c686d; line-height: 1.6; display: flex; gap: 8px; flex-wrap: wrap; }
-.solid-link { display: inline-flex; align-items: center; gap: 12px; padding: 13px 19px; font: 600 14px/1.3 var(--font-geist-sans); margin-top: 26px; background: #17384b; color: #fffdf6; text-decoration: none; }
-.solid-link:hover { background: #9d3f2f; }
+.solid-link { display: inline-flex; align-items: center; gap: 12px; padding: 13px 19px; font: 600 14px/1.3 var(--font-geist-sans); margin-top: 26px; background: var(--cta-bg); color: var(--cta-fg); text-decoration: none; }
+.solid-link:hover { background: var(--cta-hover-bg); color: var(--cta-fg); }
 .evidence-panel { padding: 37px 37px 25px; color: #f6f0e0; background: #183849; position: relative; overflow: hidden; }
 .evidence-panel h3 { font: 27px/1.22 Georgia, serif; margin: 0 0 20px; }
 .evidence-result { border-top: 1px solid #ffffff30; padding: 16px 0 12px; }
@@ -88,7 +88,7 @@
 .article-body > p, .article-body section > p { margin: 19px 0; }
 .article-body h2 { font: 29px/1.2 Georgia, serif; margin: 38px 0 18px; letter-spacing: -.5px; }
 .article-body .article-lead { font-size: 22px; line-height: 1.55; color: #213c49; }
-.article-body a:not(.text-link) { color: #8b4233; }
+.article-body a:not(.text-link, .solid-link) { color: #8b4233; }
 .article-body ul { padding-left: 24px; list-style: disc; }
 .article-body ol { padding-left: 24px; list-style: decimal; }
 .article-body li { margin-bottom: 13px; }
@@ -399,7 +399,8 @@ figure.article-figure figcaption strong { color: #172d3d; }
 .tools-navigation-label { margin: 4px 10px 2px; font: 700 10px/1.4 var(--font-geist-sans); letter-spacing: .06em; color: #6b767a; }
 .publication-header nav .tools-navigation-panel a { padding: 8px 10px; min-height: 36px; font-size: 13px; }
 .article-tool-cta { margin: 28px 0 14px; padding: 20px 24px; background: #efe9db; border: 1px solid #cfc8b9; border-radius: 4px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; }
-.article-tool-cta .solid-link { margin-top: 0; gap: 14px; padding: 11px 18px; font-size: 13px; color: #fffdf6; }
+.article-tool-cta .solid-link { margin-top: 0; gap: 14px; padding: 11px 18px; font-size: 13px; background: var(--cta-bg); color: var(--cta-fg); }
+.article-tool-cta .solid-link:hover { background: var(--cta-hover-bg); color: var(--cta-fg); }
 
 
 /* Player and team pages */
