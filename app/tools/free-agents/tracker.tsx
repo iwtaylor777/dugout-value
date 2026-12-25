@@ -1,11 +1,13 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { parkPlayers } from "../park-fit/data";
 import data from "../../data/free-agent-tracker.json";
 import signingsData from "../../data/free-agent-signings.json";
 import { signedContractGap } from "../../../lib/free-agent-signing-gap.mjs";
 import { compareTableValues } from "../../../lib/table-sort.mjs";
+import { getPlayerHref } from "../../players/profile-links";
+import { normalizeTeamParam, parseToolQuery } from "../../../lib/tool-links.mjs";
 
 const parkPlayerIds = new Set(parkPlayers.map(player => `mlb-${player.id}`));
 
@@ -76,6 +78,33 @@ export function FreeAgentTracker() {
   const [sort, setSort] = useState<Sort>("total");
   const [direction, setDirection] = useState<Direction>("descending");
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        const { fa, player, team } = parseToolQuery(window.location.search);
+        const targetId = fa ?? player;
+        if (targetId) {
+          const match = players.find((p) => p.id === targetId || p.id === `mlb-${targetId}`);
+          if (match) {
+            setStatus("all");
+            setGroup("All");
+            setQuery(match.name);
+          }
+          return;
+        }
+        if (team) {
+          const validTeams = new Set(players.map((p) => p.team).filter((t): t is string => Boolean(t)));
+          const normalizedTeam = normalizeTeamParam(team, validTeams);
+          if (normalizedTeam) {
+            setStatus("all");
+            setGroup("All");
+            setQuery(normalizedTeam);
+          }
+        }
+      } catch { /* ignore */ }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const filtered = status !== "all" || group !== "All" || Boolean(query.trim());
   const clearFilters = () => { setStatus("all"); setGroup("All"); setQuery(""); };
   const sortBy = (field: Sort) => {
@@ -149,7 +178,7 @@ export function FreeAgentTracker() {
               return (
                 <tr key={p.id} className={st.status === "signed" ? "fa-signed" : st.status === "pending" ? "fa-pending" : undefined}>
                   <th scope="row">
-                    {p.name}
+                    <Link className="player-name-link" href={getPlayerHref(p.id)}>{p.name}</Link>
                     <small className="dv-war-sub">{p.pos}, {p.team ?? "—"}</small>
                     {parkPlayerIds.has(p.id) && <Link className="fa-park-link" href={`/tools/park-fit?p=${p.id.slice(4)}`}>Ballpark fit<span className="sr-only"> for {p.name}</span></Link>}
                     {(p.flag || p.option || p.publishedForecast) && <details className="fa-player-note"><summary>Player note</summary>{p.option && <p>{p.option}</p>}{p.flag && <p>{p.flag}</p>}{p.publishedForecast && <><p>October 29 forecast: {yrs(p.publishedForecast.years)}, {money(p.publishedForecast.total)}. Preserved for scoring; the table uses current projections.</p>{p.publishedForecast.flag && p.publishedForecast.flag !== p.flag && <p>Original note: {p.publishedForecast.flag}</p>}</>}</details>}

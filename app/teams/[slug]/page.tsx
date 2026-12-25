@@ -6,6 +6,8 @@ import { breadcrumbJsonLd, longDate, metaDescription, pageMetadata, webPageJsonL
 import { JsonLd } from "../../json-ld";
 import { getAllTeams, getTeamBySlug, teamDataMeta, type TeamMove, type TeamSummary } from "../team-data";
 import { getPlayerDirectory } from "../../players/directory";
+import { getPlayerHref } from "../../players/profile-links";
+import { depthChartUrl, finderUrl, freeAgentsUrl, gmModeUrl, tradeBuilderUrl } from "../../../lib/tool-links.mjs";
 
 const money = (v: number) => `$${v.toFixed(0)}M`;
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
@@ -27,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 const listed = () => new Map(getPlayerDirectory().map((p) => [p.id, p.slug]));
 function PlayerName({ id, name, slugs }: { id: string; name: string; slugs: Map<string, string> }) {
   const slug = slugs.get(id);
-  return slug ? <Link href={`/players/${slug}`}>{name}</Link> : <>{name}</>;
+  return <Link href={slug ? `/players/${slug}` : getPlayerHref(id)}>{name}</Link>;
 }
 
 function Moves({ heading, moves, slugs }: { heading: string; moves: TeamMove[]; slugs: Map<string, string> }) {
@@ -79,7 +81,11 @@ export default async function TeamDetailPage({ params }: { params: Promise<{ slu
         <div className="article-body">
           <p className="article-lead">{summary(team)}</p>
           <p className="section-links">
-            <Link className="solid-link" href={`/tools/depth-chart?team=${team.abbr}`}>Edit the depth chart</Link>
+            <Link className="solid-link" href={depthChartUrl({ team: team.abbr })}>Edit the depth chart</Link>
+            <Link className="text-link" href={gmModeUrl({ team: team.abbr })}>Play GM mode</Link>
+            <Link className="text-link" href={tradeBuilderUrl({ team: team.abbr })}>Build a trade</Link>
+            <Link className="text-link" href={finderUrl({ team: team.abbr })}>Find trade upgrades</Link>
+            <Link className="text-link" href={freeAgentsUrl({ team: team.abbr })}>Free-agent tracker</Link>
           </p>
 
           <h2>Projected 2027 depth chart</h2>

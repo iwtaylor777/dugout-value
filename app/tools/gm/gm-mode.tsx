@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { TradePlayerSearch } from "./trade-player-search";
 import { createGmShareUrl, readGmSaveUrl } from "../../../lib/gm-share-url.mjs";
+import { normalizeTeamParam, parseToolQuery } from "../../../lib/tool-links.mjs";
 import { createGame, act, encodeGame, decodeGame, replayGame, undoGame } from "../../../lib/gm-game.mjs";
 import depth from "../../data/depth-chart.json";
 import trackerData from "../../data/free-agent-tracker.json";
@@ -95,14 +96,44 @@ export function GmMode() {
     try {
       setRecovery(window.sessionStorage.getItem("dugout-gm-recovery")??"");
       const shared = readGmSaveUrl(window.location.href);
+      const parsed = shared ? { team: null, player: null, add: null, fa: null } : parseToolQuery(window.location.search);
+      const requestedTeam = normalizeTeamParam(parsed.team, ctx.sim.teams);
+      const applyPlayerFocus = () => {
+        const faId = parsed.fa ?? (parsed.player && faRows.has(parsed.player) ? parsed.player : null);
+        if (faId && faRows.has(faId)) {
+          setTab("fa");
+          setFaQuery(faRows.get(faId)!.name);
+          return;
+        }
+        if (parsed.player && V[parsed.player]) {
+          setTab("roster");
+          setRosterQuery(V[parsed.player].n);
+        }
+      };
       const s = shared ?? window.sessionStorage.getItem("dugout-gm-session-v2");
       const m = s ? decodeGame(s) : null;
       if (s) {
         const restored = m ? replayGame(ctx, m) : null;
-        if (restored?.moves) { runVersion.current++; setResults(null); setRunning(false); setOffers({}); setTradeNote(null); setFeedback(null); setGive([]); setGet([]); setMarketNews([]); setMoves(restored.moves); if (shared && (!restored.moves.market || restored.moves.market.round === MARKET_ROUNDS)) autoRun.current = restored.moves; return; }
+        if (restored?.moves) {
+          runVersion.current++; setResults(null); setRunning(false); setOffers({}); setTradeNote(null); setFeedback(null); setGive([]); setGet([]); setMarketNews([]); setMoves(restored.moves);
+          if (shared) {
+            if (!restored.moves.market || restored.moves.market.round === MARKET_ROUNDS) autoRun.current = restored.moves;
+          } else if (requestedTeam && requestedTeam !== restored.moves.team) {
+            setPendingReset({ team: requestedTeam, competitive: !!restored.moves.market });
+          } else {
+            applyPlayerFocus();
+          }
+          return;
+        }
         setRecovery(s); window.sessionStorage.setItem("dugout-gm-recovery",s);
         setFeedback({ tone: "error", text: restored?.reason ?? "This saved offseason could not be loaded. Your original save is preserved below." });
       }
+      if (requestedTeam) {
+        setMoves(createGame(requestedTeam, newSeed()));
+        applyPlayerFocus();
+        return;
+      }
+      applyPlayerFocus();
     } catch { /* ignore */ }
     setMoves((m) => ({ ...m, seed: newSeed() }));
     };
@@ -208,7 +239,7 @@ export function GmMode() {
     setRosterQuery(""); setRosterSort("salary"); setRosterView("contracts"); setRosterLimit(30);
     setShowSigningLedger(false);
     setFeedback({ tone: "success", text: `${ctx.sim.teams[team].name} offseason started. No moves made yet. The same market seed is retained.` });
-    window.history.replaceState(null, "", window.location.pathname);
+    window.history.replaceState(null, "", `${window.location.pathname}?team=${team}`);
   };
   const update = (m: GmMoves) => { if(m.budget!==moves.budget) m=act(ctx,moves,["budget",m.budget??null]).moves??moves; runVersion.current++; setMoves(m); setResults(null); setRunning(false); window.history.replaceState(null, "", window.location.pathname); };
 
@@ -381,7 +412,7 @@ export function GmMode() {
 
   return (
     <section className="gm" aria-label="GM Mode offseason game" aria-busy={running}>
-      <aside className="gm-live-status" aria-label="Your offseason status"><div><strong>{teamName}</strong><span>{money(Math.abs(room))} {room<0?"over budget":"available"}, {alloc.total.toFixed(1)} WAR, {objective.label}</span><button type="button" disabled={running||!!pendingReset} onClick={()=>showTab("fa")}>Browse players</button></div>{pendingReset?<div role="group" aria-label="Confirm new offseason"><p>Start a new offseason? Your current game will be kept as a recovery link.</p><button type="button" onClick={()=>reset(pendingReset.team,pendingReset.competitive,true)}>Start new offseason</button><button type="button" onClick={()=>setPendingReset(null)}>Keep playing</button></div>:feedback&&<p role="status" data-tone={feedback.tone}>{feedback.text}</p>}</aside>
+      <aside className="gm-live-status" aria-label="Your offseason status"><div><strong>{teamName}</strong><span>{money(Math.abs(room))} {room<0?"over budget":"available"}, {alloc.total.toFixed(1)} WAR, {objective.label}</span><button type="button" disabled={running||!!pendingReset} onClick={()=>showTab("fa")}>Browse players</button></div>{pendingReset?<div role="group" aria-label="Confirm new offseason"><p>{pendingReset.team !== moves.team ? `Start a new ${ctx.sim.teams[pendingReset.team]?.name ?? pendingReset.team} offseason?` : "Start a new offseason?"} Your current game will be kept as a recovery link.</p><button type="button" onClick={()=>reset(pendingReset.team,pendingReset.competitive,true)}>Start new offseason</button><button type="button" onClick={()=>setPendingReset(null)}>Keep playing</button></div>:feedback&&<p role="status" data-tone={feedback.tone}>{feedback.text}</p>}</aside>
       {recovery && <p className="gm-note">An earlier save is preserved. <button type="button" onClick={()=>copy(createGmShareUrl(window.location.href,recovery),"recovery link")}>Copy recovery link</button></p>}
       <fieldset className="gm-controls" disabled={running||!!pendingReset}>
       <legend className="gm-sr">Build your offseason</legend>

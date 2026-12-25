@@ -8,6 +8,7 @@ import { Publication } from "../../site-shell";
 import { getCaseStudy, money, percent, sotoOptionValues } from "../profiles";
 import { getDirectoryPlayerBySlug, getPlayerDirectory, type DirectoryPlayer } from "../directory";
 import { getTeamByAbbr, teamDataMeta } from "../../teams/team-data";
+import { freeAgentsUrl, gmModeUrl, projectionsUrl, tradeBuilderUrl } from "../../../lib/tool-links.mjs";
 
 export function generateStaticParams() {
   return getPlayerDirectory().map((p) => ({ id: p.slug }));
@@ -128,7 +129,10 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
           {caseStudy(player.id)}
 
           <p className="section-links">
-            <Link className="solid-link" href="/tools/trade">Build a trade</Link>
+            <Link className="solid-link" href={tradeBuilderUrl({ team: player.team ?? undefined, add: player.id })}>Build a trade</Link>
+            <Link className="text-link" href={projectionsUrl({ player: player.id })}>Compare in player projections</Link>
+            {player.freeAgent && <Link className="text-link" href={freeAgentsUrl({ fa: player.id })}>Open free-agent tracker</Link>}
+            <Link className="text-link" href={gmModeUrl({ team: player.team ?? undefined, ...(player.freeAgent ? { fa: player.id } : { player: player.id }) })}>Try {player.name} in GM mode</Link>
             <Link className="text-link" href="/methods/surplus-value">What surplus value means</Link>
           </p>
           <p className="source-line">{`Signings and trades through ${longDate(teamDataMeta.updated)}.`}</p>
